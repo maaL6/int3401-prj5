@@ -57,6 +57,21 @@ def train_digitclassifier(model, dataset):
     """
     model.train()
     """ YOUR CODE HERE """
+    batch_size = 100 
+    num_epochs = 10
+
+    dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
+    optimizer = optim.Adam(model.parameters(), lr=0.001)
+
+    scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=3, gamma=0.5)
+
+    for epoch in range(num_epochs):
+        for batch in dataloader:
+            optimizer.zero_grad()
+            loss = digitclassifier_loss(model(batch['x']), batch['label'])
+            loss.backward()
+            optimizer.step()
+        scheduler.step()
 
 
 def train_languageid(model, dataset):
