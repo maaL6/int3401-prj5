@@ -217,6 +217,16 @@ def Convolve(input: tensor, weight: tensor):
     weight_dimensions = weight.shape
     Output_Tensor = tensor(())
     "*** YOUR CODE HERE ***"
+    input_height, input_width = input_tensor_dimensions
+    weight_height, weight_width = weight_dimensions
+    output_height = input_height - weight_height + 1
+    output_width = input_width - weight_width + 1
+
+    #  output[y, x] = sum_{i, j} weight[i, j] * input[y + i, x + j]
+    Output_Tensor = zeros((output_height, output_width))
+    for i in range(weight_height):
+        for j in range(weight_width):
+            Output_Tensor = Output_Tensor + weight[i, j] * input[i:i + output_height, j:j + output_width]
 
     "*** End Code ***"
     return Output_Tensor
@@ -241,6 +251,10 @@ class DigitConvolutionalModel(Module):
 
         self.convolution_weights = Parameter(ones((3, 3)))
         """ YOUR CODE HERE """
+        convolved_size = (28 - 3 + 1) * (28 - 3 + 1)  
+        hidden_size = 100
+        self.layer1 = Linear(convolved_size, hidden_size)
+        self.output_layer = Linear(hidden_size, output_size)
 
 
     def forward(self, x):
@@ -254,6 +268,8 @@ class DigitConvolutionalModel(Module):
         )
         x = x.flatten(start_dim=1)
         """ YOUR CODE HERE """
+        x = relu(self.layer1(x))
+        return self.output_layer(x)
 
 
 class Attention(Module):

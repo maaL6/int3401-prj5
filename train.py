@@ -83,3 +83,16 @@ def Train_DigitConvolution(model, dataset):
     Trains the model.
     """
     """ YOUR CODE HERE """
+    model.train()
+    batch_size = 10  
+    num_epochs = 20
+
+    dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
+    optimizer = optim.Adam(model.parameters(), lr=0.001)
+
+    for epoch in range(num_epochs):
+        for batch in dataloader:
+            optimizer.zero_grad()
+            loss = digitconvolution_Loss(model(batch['x']), batch['label'])
+            loss.backward()
+            optimizer.step()
