@@ -122,6 +122,11 @@ class DigitClassificationModel(Module):
         input_size = 28 * 28
         output_size = 10
         "*** YOUR CODE HERE ***"
+        hidden_size_1 = 500
+        hidden_size_2 = 250
+        self.layer1 = Linear(input_size, hidden_size_1)
+        self.layer2 = Linear(hidden_size_1, hidden_size_2)
+        self.output_layer = Linear(hidden_size_2, output_size)
 
 
     def forward(self, x):
@@ -139,6 +144,10 @@ class DigitClassificationModel(Module):
                 (also called logits)
         """
         """ YOUR CODE HERE """
+        x = relu(self.layer1(x))
+        x = relu(self.layer2(x))
+
+        return self.output_layer(x)
 
 
 
