@@ -41,8 +41,8 @@ class PerceptronModel(Module):
         """
         super(PerceptronModel, self).__init__()
 
-        "*** YOUR CODE HERE ***"
-
+        # Initialize weight parameter as a 1 x dimensions vector
+        self.w = Parameter(ones(1, dimensions))
 
     def get_weights(self):
         """
@@ -60,9 +60,9 @@ class PerceptronModel(Module):
 
         The pytorch function `tensordot` may be helpful here.
         """
-        "*** YOUR CODE HERE ***"
-
-        
+        # Compute dot product between x and self.w along the feature dimension
+        # Reshape the output to a 1D tensor with a single element as expected
+        return tensordot(x, self.w, dims=([-1], [-1])).view(1)
 
     def get_prediction(self, x):
         """
@@ -72,7 +72,8 @@ class PerceptronModel(Module):
         """
         score = self(x)
 
-        "*** YOUR CODE HERE ***"
+        # Returns +1 if dot product score is non-negative, else -1
+        return 1 if score.item() >= 0.0 else -1
 
 
 
