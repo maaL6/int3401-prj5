@@ -11,6 +11,8 @@ def regression_loss(y_pred, y):
     Returns: a tensor of size 1 containing the loss
     """
     "*** YOUR CODE HERE ***"
+    # Compute and return the Mean Squared Error (MSE) loss between predictions and true labels
+    return mse_loss(y_pred, y)
 
 
 
