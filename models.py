@@ -88,7 +88,12 @@ class RegressionModel(Module):
         # Initialize your model parameters here
         "*** YOUR CODE HERE ***"
         super().__init__()
-   
+        # Architecture: 2 hidden layers with 128 units each
+        # Input dimension is 1 (mapping a real number x to sin(x))
+        hidden_dimension = 128
+        self.layer1 = Linear(1, hidden_dimension)
+        self.layer2 = Linear(hidden_dimension, hidden_dimension)
+        self.layer3 = Linear(hidden_dimension, 1)
 
     def forward(self, x):
         """
@@ -100,6 +105,12 @@ class RegressionModel(Module):
             A node with shape (batch_size x 1) containing predicted y-values
         """
         "*** YOUR CODE HERE ***"
+        # Forward pass through first hidden layer with ReLU non-linearity
+        hidden_layer_1 = relu(self.layer1(x))
+        # Forward pass through second hidden layer with ReLU non-linearity
+        hidden_layer_2 = relu(self.layer2(hidden_layer_1))
+        # Output layer without activation to output arbitrary real numbers
+        return self.layer3(hidden_layer_2)
 
 
 class DigitClassificationModel(Module):

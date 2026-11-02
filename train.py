@@ -63,6 +63,42 @@ def train_regression(model, dataset):
         
     """
     "*** YOUR CODE HERE ***"
+    batch_size = 20
+    learning_rate = 0.005
+    target_loss = 0.015
+
+    dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
+    optimizer = optim.Adam(model.parameters(), lr=learning_rate)
+
+    # Train iteratively until the average loss across all batches falls below target threshold
+    max_epochs = 1000
+    for epoch in range(max_epochs):
+        total_loss = 0.0
+        for batch in dataloader:
+            features = batch['x']
+            labels = batch['label']
+
+            # Reset gradients before forward pass
+            optimizer.zero_grad()
+
+            # Forward pass to compute predictions
+            predictions = model(features)
+
+            # Calculate MSE loss
+            loss = regression_loss(predictions, labels)
+
+            # Backward pass to compute gradients
+            loss.backward()
+
+            # Update model parameters
+            optimizer.step()
+
+            total_loss += loss.item()
+
+        # Check average loss across the epoch
+        average_loss = total_loss / len(dataloader)
+        if average_loss < target_loss:
+            break
 
 
 def train_digitclassifier(model, dataset):
