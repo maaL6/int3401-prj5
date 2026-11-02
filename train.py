@@ -30,7 +30,21 @@ def train_perceptron(model, dataset):
     """
     with no_grad():
         dataloader = DataLoader(dataset, batch_size=1, shuffle=True)
-        "*** YOUR CODE HERE ***"
+        is_converged = False
+
+        # Continuously train in epochs until a full pass achieves 100% accuracy without errors
+        while not is_converged:
+            is_converged = True
+            for batch in dataloader:
+                batch_features = batch['x']
+                batch_label = batch['label']
+
+                # If the predicted label disagrees with ground truth, update weights
+                prediction = model.get_prediction(batch_features)
+                if prediction != batch_label.item():
+                    # Perceptron update rule: w <- w + y * x
+                    model.w += batch_label * batch_features
+                    is_converged = False
 
 
 def train_regression(model, dataset):
