@@ -180,8 +180,14 @@ class LanguageIDModel(Module):
         self.num_chars = 47
         self.languages = ["English", "Spanish", "Finnish", "Dutch", "Polish"]
         super(LanguageIDModel, self).__init__()
+
         "*** YOUR CODE HERE ***"
         # Initialize your model parameters here
+
+        d = 256
+        self.layer_x = Linear(self.num_chars, d)       
+        self.layer_h = Linear(d, d)         
+        self.layer_out = Linear(d, len(self.languages))      
 
 
 
@@ -215,7 +221,12 @@ class LanguageIDModel(Module):
                 (also called logits)
         """
         "*** YOUR CODE HERE ***"
+        h = relu(self.layer_x(xs[0]))
+        for x in xs[1:]:
+            h = relu(self.layer_x(x) + self.layer_h(h))   
+        scores = self.layer_out(h)
 
+        return scores
 
 
 def Convolve(input: tensor, weight: tensor):

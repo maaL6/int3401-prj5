@@ -140,6 +140,24 @@ def train_languageid(model, dataset):
     """
     model.train()
     "*** YOUR CODE HERE ***"
+    optimizer = optim.Adam(model.parameters(), lr=0.001)    
+    dataloader = DataLoader(dataset, batch_size=64, shuffle=True)
+
+    for epoch in range(30):       
+        for batch in dataloader:
+            x = movedim(batch['x'], 0, 1)
+            y = batch['label']
+
+            optimizer.zero_grad()
+            y_pred = model(list(x))
+            loss = languageid_loss(y_pred, y)
+
+            loss.backward()
+            optimizer.step()
+
+        val_acc = dataset.get_validation_accuracy()        
+        if val_acc >= 0.85:
+            break
 
 
 
