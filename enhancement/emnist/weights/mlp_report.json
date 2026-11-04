@@ -1,0 +1,84 @@
+{
+  "arch": "mlp",
+  "test_acc": 0.8681914806365967,
+  "params": 545327,
+  "epochs": 30,
+  "train_size": 112800,
+  "top_confusions": [
+    {
+      "true": "L",
+      "pred": "1",
+      "count": 204
+    },
+    {
+      "true": "F",
+      "pred": "f",
+      "count": 191
+    },
+    {
+      "true": "O",
+      "pred": "0",
+      "count": 178
+    },
+    {
+      "true": "q",
+      "pred": "9",
+      "count": 146
+    },
+    {
+      "true": "I",
+      "pred": "1",
+      "count": 146
+    },
+    {
+      "true": "g",
+      "pred": "9",
+      "count": 71
+    },
+    {
+      "true": "f",
+      "pred": "F",
+      "count": 69
+    },
+    {
+      "true": "0",
+      "pred": "O",
+      "count": 61
+    },
+    {
+      "true": "2",
+      "pred": "Z",
+      "count": 52
+    },
+    {
+      "true": "5",
+      "pred": "S",
+      "count": 47
+    },
+    {
+      "true": "g",
+      "pred": "q",
+      "count": 40
+    },
+    {
+      "true": "L",
+      "pred": "I",
+      "count": 36
+    },
+    {
+      "true": "1",
+      "pred": "I",
+      "count": 33
+    },
+    {
+      "true": "1",
+      "pred": "L",
+      "count": 32
+    },
+    {
+      "true": "Y",
+      "pred": "4",
+      "count": 28
+    }
+  ]
+}

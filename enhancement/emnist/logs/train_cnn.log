@@ -1,0 +1,45 @@
+arch=cnn  params=446415  device=cuda  train=112800  test=18800
+epoch  1/30  loss 2.0868  test acc 82.97%  (5s)
+epoch  2/30  loss 1.3027  test acc 86.86%  (8s)
+epoch  3/30  loss 1.1873  test acc 87.60%  (11s)
+epoch  4/30  loss 1.1350  test acc 86.48%  (15s)
+epoch  5/30  loss 1.1086  test acc 87.16%  (18s)
+epoch  6/30  loss 1.0913  test acc 87.66%  (21s)
+epoch  7/30  loss 1.0780  test acc 88.05%  (24s)
+epoch  8/30  loss 1.0662  test acc 88.40%  (27s)
+epoch  9/30  loss 1.0566  test acc 88.66%  (30s)
+epoch 10/30  loss 1.0470  test acc 89.01%  (34s)
+epoch 11/30  loss 1.0391  test acc 88.70%  (37s)
+epoch 12/30  loss 1.0312  test acc 89.01%  (41s)
+epoch 13/30  loss 1.0236  test acc 89.21%  (44s)
+epoch 14/30  loss 1.0181  test acc 89.03%  (47s)
+epoch 15/30  loss 1.0103  test acc 89.31%  (50s)
+epoch 16/30  loss 1.0041  test acc 89.76%  (53s)
+epoch 17/30  loss 0.9987  test acc 89.96%  (56s)
+epoch 18/30  loss 0.9920  test acc 89.13%  (59s)
+epoch 19/30  loss 0.9861  test acc 89.53%  (62s)
+epoch 20/30  loss 0.9806  test acc 89.70%  (66s)
+epoch 21/30  loss 0.9749  test acc 89.99%  (69s)
+epoch 22/30  loss 0.9693  test acc 90.09%  (72s)
+epoch 23/30  loss 0.9645  test acc 90.03%  (76s)
+epoch 24/30  loss 0.9597  test acc 89.66%  (79s)
+epoch 25/30  loss 0.9563  test acc 90.17%  (82s)
+epoch 26/30  loss 0.9518  test acc 90.23%  (85s)
+epoch 27/30  loss 0.9496  test acc 90.22%  (89s)
+epoch 28/30  loss 0.9472  test acc 90.17%  (92s)
+epoch 29/30  loss 0.9453  test acc 90.11%  (95s)
+epoch 30/30  loss 0.9448  test acc 90.14%  (98s)
+
+Độ chính xác test cuối: 90.14%
+Các cặp hay nhầm nhất:
+  O -> 0 : 222 lần
+  L -> 1 : 143 lần
+  F -> f : 138 lần
+  I -> 1 : 137 lần
+  q -> 9 : 102 lần
+  f -> F : 102 lần
+  1 -> L : 90 lần
+  g -> 9 : 49 lần
+  I -> L : 46 lần
+  2 -> Z : 42 lần
+Đã lưu: /data/lamtd/emnist/weights/cnn.pt
