@@ -1,5 +1,5 @@
 """
-Demo tkinter: ve chu so -> xem Q5 tich chap thanh feature map -> xem Q6 attention nhin vung nao.
+Demo tkinter: ve chu so -> xem feature map cua Q5 -> xem Q6 attention nhin vung nao.
 
     python demo_q6_attn/gui.py
 
@@ -24,8 +24,21 @@ backend.use_graphics = False
 
 CANVAS_PX = 280
 BRUSH_R = 11
-FM_SCALE = 10
-PATCH_SCALE = 20
+IMG_SCALE = 8
+FM_SCALE = 9
+PATCH_SCALE = 17
+
+BG = "#f4f0fb"
+CARD = "#ffffff"
+INK = "#241a44"
+MUTED = "#6b6290"
+ACCENT = "#7b5cff"
+ACCENT_SOFT = "#c9baf3"
+EDGE = "#e3dcf3"
+
+
+def font(size, weight="normal"):
+    return ("Segoe UI", size, weight)
 
 
 # --------------------------------------------------------------------------- #
@@ -117,8 +130,9 @@ class App:
     def __init__(self, root, model, kernel):
         self.model, self.kernel = model, kernel
         self.root = root
-        root.title("Model nhin vung nao cua chu so?")
+        root.title("Q6 · Model đang nhìn vào vùng nào của chữ số?")
         root.resizable(False, False)
+        root.configure(bg=BG)
 
         self.pixels = np.zeros((CANVAS_PX, CANVAS_PX), dtype=np.float32)
         self.brush = make_brush(BRUSH_R)
@@ -127,42 +141,89 @@ class App:
         self.fm = None
         self.weights = None
 
-        top = tk.Frame(root, padx=12, pady=10)
-        top.pack()
+        head = tk.Frame(root, bg=BG)
+        head.pack(fill="x", padx=20, pady=(14, 2))
+        tk.Label(head, text="Q6 · Model đang nhìn vào vùng nào của chữ số?",
+                 font=font(19, "bold"), bg=BG, fg=INK).pack(anchor="w")
+        tk.Label(head, bg=BG, fg=MUTED, font=font(11), anchor="w", justify="left",
+                 text="Ảnh vẽ tay → conv 3×3 của Q5 thành feature map 26×26 → mỗi ô 2×2 là một \"từ\" (169 từ)\n"
+                      "→ lớp Attention của Q6 quyết định model nhìn vào nét nào khi phân loại."
+                 ).pack(anchor="w", pady=(3, 0))
 
-        left = tk.Frame(top)
-        left.pack(side="left", anchor="n")
-        tk.Label(left, text="Ve mot chu so (0-9)", font=("Helvetica", 12)).pack(anchor="w")
-        self.canvas = tk.Canvas(left, width=CANVAS_PX, height=CANVAS_PX, bg="white",
-                                highlightthickness=1, highlightbackground="#555", cursor="crosshair")
+        body = tk.Frame(root, bg=BG)
+        body.pack(fill="both", expand=True, padx=20, pady=(12, 6))
+
+        pen = tk.Frame(body, bg=BG)
+        pen.pack(side="left", anchor="n")
+        tk.Label(pen, text="Vẽ một chữ số (0–9)", font=font(12, "bold"), bg=BG,
+                 fg=INK).pack(anchor="w", pady=(0, 6))
+        self.canvas = tk.Canvas(pen, width=CANVAS_PX, height=CANVAS_PX, bg="white",
+                                highlightthickness=2, highlightbackground=ACCENT,
+                                cursor="crosshair")
         self.canvas.pack()
-        tk.Button(left, text="Xoa", command=self.clear, width=10).pack(pady=6)
-        tk.Label(left, justify="left", fg="#666", font=("Helvetica", 10),
-                 text="Bam vao mot o tren feature map\nxem vung do dang nhin vao dau.").pack(anchor="w")
+        ctl = tk.Frame(pen, bg=BG)
+        ctl.pack(fill="x", pady=(9, 0))
+        tk.Button(ctl, text="Xoá", command=self.clear, width=7, font=font(11, "bold"),
+                  bg=ACCENT, fg="white", activebackground=INK, activeforeground="white",
+                  relief="flat", bd=0, cursor="hand2").pack(side="left")
+        tk.Label(ctl, bg=BG, fg=MUTED, font=font(10), justify="left", anchor="w",
+                 text="bấm vào một ô trên feature map\nđể xem ô đó đang nhìn đi đâu"
+                 ).pack(side="left", padx=(12, 0))
         self.canvas.bind("<Button-1>", self.on_press)
         self.canvas.bind("<B1-Motion>", self.on_drag)
         self.canvas.bind("<ButtonRelease-1>", self.on_release)
 
-        self.img_panel = self.panel(top, "Anh 28x28\nda chuan hoa", 8)
-        self.fm_panel = self.panel(top, "Feature map Q5 26x26\n(Bam vao mot o)", FM_SCALE)
-        self.recv_panel = self.panel(top, "Vung nao\nduoc nhin nhieu nhat", PATCH_SCALE)
-        self.look_panel = self.panel(top, "O duoc chon dang\nnhin vao vung nao", PATCH_SCALE)
+        self.img_panel = self.panel(body, "Ảnh 28×28", "đã căn chuẩn MNIST", IMG_SCALE)
+        self.fm_panel = self.panel(body, "Feature map của Q5", "26×26 · đỏ = dương, lục = âm",
+                                   FM_SCALE)
+        self.recv_panel = self.panel(body, "Vùng được nhìn nhiều nhất",
+                                     "trung bình cột của ma trận attention", PATCH_SCALE)
+        self.look_panel = self.panel(body, "Ô đang chọn nhìn vào đâu",
+                                     "hàng của ma trận attention", PATCH_SCALE)
         self.fm_panel["label"].bind("<Button-1>", self.on_pick)
 
-        bottom = tk.Frame(root, padx=12)
-        bottom.pack(fill="x", pady=(0, 10))
-        self.result = tk.Label(bottom, text="-", font=("Helvetica", 18, "bold"), anchor="w")
-        self.result.pack(fill="x")
+        card = tk.Frame(root, bg=CARD, highlightthickness=1, highlightbackground=EDGE)
+        card.pack(fill="x", padx=20, pady=(8, 16))
+
+        left = tk.Frame(card, bg=CARD)
+        left.pack(side="left", padx=(18, 6), pady=14)
+        tk.Label(left, text="DỰ ĐOÁN", font=font(10, "bold"), bg=CARD, fg=MUTED).pack(anchor="w")
+        self.result = tk.Label(left, text="—", font=font(30, "bold"), bg=CARD, fg=INK)
+        self.result.pack(anchor="w")
+        self.sub = tk.Label(left, text="vẽ một chữ số để bắt đầu", font=font(10),
+                            bg=CARD, fg=MUTED)
+        self.sub.pack(anchor="w")
+
+        mid = tk.Frame(card, bg=CARD)
+        mid.pack(side="left", padx=(26, 0), pady=12)
+        tk.Label(mid, text="5 LỚP CÓ ĐIỂM CAO NHẤT", font=font(10, "bold"), bg=CARD,
+                 fg=MUTED).pack(anchor="w")
+        self.bars = tk.Canvas(mid, width=392, height=112, bg=CARD, highlightthickness=0)
+        self.bars.pack(anchor="w")
+
+        right = tk.Frame(card, bg=CARD)
+        right.pack(side="left", padx=(26, 18), pady=12)
+        tk.Label(right, text="THANG MÀU", font=font(10, "bold"), bg=CARD, fg=MUTED).pack(anchor="w")
+        self.legend_a = to_photo(_ramp(np.linspace(0, 1, 120)[None].repeat(9, 0)), 1)
+        tk.Label(right, image=self.legend_a, bg=CARD).pack(anchor="w", pady=(6, 1))
+        tk.Label(right, text="mức chú ý:   ít → nhiều", font=font(10), bg=CARD,
+                 fg=MUTED).pack(anchor="w")
+        self.legend_f = to_photo(signed_rgb(np.linspace(-1, 1, 120)[None].repeat(9, 0)), 1)
+        tk.Label(right, image=self.legend_f, bg=CARD).pack(anchor="w", pady=(9, 1))
+        tk.Label(right, text="feature map:   âm ← 0 → dương", font=font(10), bg=CARD,
+                 fg=MUTED).pack(anchor="w")
 
         self.show(None)
 
-    def panel(self, parent, caption, scale):
-        col = tk.Frame(parent, padx=6)
+    def panel(self, parent, title, sub, scale):
+        col = tk.Frame(parent, bg=BG, padx=7)
         col.pack(side="left", anchor="n")
-        tk.Label(col, text=caption, font=("Helvetica", 10), fg="#555").pack(anchor="w")
+        tk.Label(col, text=title, font=font(12, "bold"), bg=BG, fg=INK).pack(anchor="w")
+        cap = tk.Label(col, text=sub, font=font(10), bg=BG, fg=MUTED, anchor="w")
+        cap.pack(anchor="w")
         lbl = tk.Label(col, bg="#1a1030")
-        lbl.pack()
-        return {"label": lbl, "scale": scale}
+        lbl.pack(pady=(6, 0))
+        return {"label": lbl, "scale": scale, "caption": cap}
 
     # --- ve ---
     def on_press(self, e):
@@ -199,7 +260,7 @@ class App:
         self.sel = (row, col)
         self.refresh_look()
 
-    # --- du toan ---
+    # --- du doan ---
     def predict(self):
         img = preprocess(self.pixels)
         if img is None:
@@ -219,14 +280,33 @@ class App:
         if probs is None:
             self.put(self.recv_panel, np.zeros((A.SIDE, A.SIDE)))
             self.put(self.look_panel, np.zeros((A.SIDE, A.SIDE)))
-            self.result.config(text="-  (ve mot chu so de bat dau)")
+            self.result.config(text="—", fg=MUTED)
+            self.sub.config(text="vẽ một chữ số để bắt đầu")
+            self.draw_bars([])
             return
         self.put(self.recv_panel, A.attention_received(self.weights))
-        order = np.argsort(probs)[::-1][:3]
-        self.result.config(text="Du doan: %d  (%.1f%%)   |   %.0f%% %.0f%% %.0f%% cho cac lop %d %d %d"
-                            % (int(np.argmax(probs)), probs.max() * 100,
-                               *(probs[order] * 100), *order))
+        order = np.argsort(probs)[::-1][:5]
+        top = int(order[0])
+        self.result.config(text="%d  ·  %.1f%%" % (top, probs[top] * 100), fg=ACCENT)
+        self.sub.config(text="độ tin cậy trên cả 10 lớp")
+        self.draw_bars([(int(d), float(probs[d])) for d in order])
         self.refresh_look()
+
+    def draw_bars(self, pairs):
+        c = self.bars
+        c.delete("all")
+        if not pairs:
+            return
+        x0, wmax = 24, 300
+        pmax = max(pairs[0][1], 1e-6)
+        for i, (d, p) in enumerate(pairs):
+            y = 12 + i * 21
+            c.create_text(9, y, text=str(d), font=font(11, "bold"), fill=INK)
+            c.create_rectangle(x0, y - 7, x0 + wmax, y + 7, fill="#efeaf9", outline="")
+            c.create_rectangle(x0, y - 7, x0 + max(3.0, wmax * p / pmax), y + 7,
+                               fill=ACCENT if i == 0 else ACCENT_SOFT, outline="")
+            c.create_text(x0 + wmax + 32, y, text="%.1f%%" % (p * 100), font=font(10),
+                          fill=MUTED)
 
     def refresh_look(self):
         if self.fm is None or self.weights is None:
@@ -234,6 +314,8 @@ class App:
         if self.sel is None:
             self.sel = self.brightest_patch()
         row, col = self.sel
+        self.look_panel["caption"].config(text="ô hàng %d · cột %d → nó nhìn 169 ô còn lại"
+                                          % (row, col))
         self.put(self.look_panel, self.weights[row * A.SIDE + col].reshape(A.SIDE, A.SIDE))
         self.mark_sel()
 
@@ -264,7 +346,7 @@ def main():
         raise SystemExit("Chưa có weights. Chạy trước:  python demo_q6_attn/attn_vit.py --train")
     model = A.load_model()
     saved = torch.load(A.CKPT, map_location="cpu")
-    print("TinyViT | test acc %.2f%% | pool=%s | %d lop attention"
+    print("TinyViT | test acc %.2f%% | pool=%s | %d lớp attention"
           % (saved["acc"] * 100, model.pool, model.n_layers))
     root = tk.Tk()
     App(root, model, saved["kernel"])
