@@ -74,10 +74,10 @@ class TinyViT(Module):
     """side = so o moi chieu cua luoi token: 13 tren feature map Q5, 14 tren anh goc."""
 
     def __init__(self, causal=False, d_model=D_MODEL, n_layers=1, mlp_ratio=2, pool="mean",
-                 side=SIDE):
+                 side=SIDE, n_classes=10):
         super().__init__()
         self.d_model, self.n_layers, self.mlp_ratio, self.pool = d_model, n_layers, mlp_ratio, pool
-        self.side, self.n_token = side, side * side
+        self.side, self.n_token, self.n_classes = side, side * side, n_classes
         self.embed = Linear(PATCH * PATCH, d_model)
         self.pos = Parameter(torch.zeros(self.n_token, d_model))
         self.norm1 = ModuleList([LayerNorm(d_model) for _ in range(n_layers)])
@@ -87,7 +87,7 @@ class TinyViT(Module):
         self.lin1 = ModuleList([Linear(d_model, mlp_ratio * d_model) for _ in range(n_layers)])
         self.lin2 = ModuleList([Linear(mlp_ratio * d_model, d_model) for _ in range(n_layers)])
         # mean: trung binh token (mat vi tri); max: giu "co token nao manh khong"; meanmax: ca hai
-        self.head = Linear(d_model * (2 if pool == "meanmax" else 1), 10)
+        self.head = Linear(d_model * (2 if pool == "meanmax" else 1), n_classes)
         self.causal = causal
         if not causal:
             for att in self.attns:
@@ -153,7 +153,8 @@ def load_model(path=CKPT, required=True):
     side = saved.get("side") or int(round(saved["state"]["pos"].shape[0] ** 0.5))
     model = TinyViT(causal=saved.get("causal", False), d_model=saved.get("d_model", D_MODEL),
                     n_layers=saved.get("n_layers", 1), mlp_ratio=saved.get("mlp_ratio", 2),
-                    pool=saved.get("pool", "mean"), side=side)
+                    pool=saved.get("pool", "mean"), side=side,
+                    n_classes=saved.get("n_classes", 10))
     model.load_state_dict(saved["state"])
     model.eval()
     return model

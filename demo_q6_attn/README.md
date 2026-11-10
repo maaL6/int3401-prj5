@@ -1,11 +1,12 @@
-# Demo Q6: attention nhìn vào đâu trên chữ số
+# Demo Q6: attention nhìn vào đâu trên chữ số và ký tự
 
-Thư mục **tách rời**, chỉ ĐỌC `models.py`, `backend.py`, `data/`, `demo/weights/q5_conv.pt`.
+Thư mục **tách rời**, chỉ ĐỌC `models.py`, `backend.py`, `data/`, `demo/weights/q5_conv.pt`
+và `enhancement/emnist/` (bản nhận dạng 47 ký tự của bạn trong nhóm).
 Không sửa và không ghi vào bất kỳ thư mục nào khác.
 
-Bốn file: `attn_vit.py` (model + train, cả hai chế độ ảnh gốc/feature map), `gui.py`
-(cửa sổ vẽ, chọn 1 trong 3 model), `make_figures.py` (PNG cho slide),
-`hybrid_q5.py` (phương án "Q5 quyết định").
+Năm file: `attn_vit.py` (model + train, cả hai chế độ ảnh gốc/feature map), `char_vit.py`
+(cùng kiến trúc nhưng trên 47 ký tự EMNIST), `gui.py` (cửa sổ vẽ, chọn nhiệm vụ + model),
+`make_figures.py` (PNG cho slide), `hybrid_q5.py` (phương án "Q5 quyết định").
 
 ## Ý tưởng
 
@@ -17,15 +18,23 @@ model dồn sự chú ý vào vùng nét nào. Đây là bản thu nhỏ của V
 Cũng có bản **không qua Q5**: cắt thẳng ảnh 28×28 thành 14×14 = 196 từ 2×2
 (`--train-anh`, `weights/tiny_vit_raw.pt`). Cùng một kiến trúc, chỉ khác lưới token.
 
+Và bản **47 ký tự** (`char_vit.py`): vẫn 196 từ 2×2 của ảnh gốc, vẫn đúng một lớp
+`Attention` của Q6, chỉ đổi head thành 47 lớp và dữ liệu thành EMNIST balanced
+(0-9, A-Z, 11 chữ thường) của bạn trong nhóm. Đây là chỗ chứng minh **Q6 không phải
+mẹo riêng cho chữ số**: cùng code, thêm chữ cái chỉ mất thêm tham số `n_classes`
+trong `TinyViT` (head + chỗ nạp weights), không phải viết model mới.
+
 ## Chạy
 
 Từ thư mục gốc của project, với môi trường `cs188`:
 
-    python demo_q6_attn/gui.py                 # demo tương tác, 3 model 1 cửa sổ
+    python demo_q6_attn/gui.py                 # demo tương tác, 2 nhiệm vụ 1 cửa sổ
     python demo_q6_attn/attn_vit.py            # in accuracy của cả hai bản ViT
     python demo_q6_attn/attn_vit.py --train    # train lại bản tren feature map, ~5 phút
     python demo_q6_attn/attn_vit.py --train-anh  # train ban an anh goc 28x28, ~22 phút
     python demo_q6_attn/attn_vit.py --ve-tay   # đo 19 nét vẽ tay, so 5 model
+    python demo_q6_attn/char_vit.py            # do CharViT + so với CNN mốc, in cặp hay nhầm
+    python demo_q6_attn/char_vit.py --train    # train 47 ký tự EMNIST, ~17 phút (CPU)
     python demo_q6_attn/make_figures.py        # in PNG vào demo_q6_attn/out/
     python demo_q6_attn/hybrid_q5.py --train   # phương án Q5 quyết định
 
@@ -86,9 +95,43 @@ Nghĩa là khi vẽ tay, **model nào cũng sai khoảng 1/3 số nét**, kể c
 đó là khoảng cách phân phối giữa ảnh MNIST và nét vẽ, không phải Q6 làm model tệ đi.
 Vài nét trong bộ này chính chủ còn mơ hồ (chữ 2 vẽ thiếu chân bị cả 5 model đọc thành 3).
 
+## Ký tự: CharViT (47 lớp, vẫn không dùng Q5)
+
+`char_vit.py` dùng **đúng lớp `Attention` của Q6 và đúng lớp `TinyViT` ở trên**, chỉ thêm
+tham số `n_classes=47` và đổi dữ liệu sang EMNIST balanced của bạn trong nhóm
+(`enhancement/emnist/data/emnist_balanced.npz`, 112.800 ảnh train / 18.800 ảnh test).
+Cấu hình: 196 từ 2×2 cắt thẳng từ ảnh gốc, `pool="max"`, 40.000 ảnh train, 32 epoch,
+jitter — tổng cộng **15.471 tham số**.
+
+| model | tham số | ảnh train | 18.800 ảnh test | khi bị xoay/lệch |
+|---|---|---|---|---|
+| **CharViT (Q6 attention)** | 15.471 | 40.000 | **79.06%** | 78.18% |
+| CharCNN (của bạn) | 446.000 | 112.800 | 90.14% | — |
+| MLP (của bạn) | 545.000 | 112.800 | 86.82% | — |
+
+8 cặp CharViT nhầm nhiều nhất: `L→1` (210), `I→1` (173), `f→F` (165), `O→0` (130),
+`q→9` (112), `F→f` (109), `0→O` (99), `S→5` (67) — đúng những cặp bạn ấy đã liệt kê
+trong README của `enhancement/emnist/`.
+
+**Nhưng trên nét vẽ bằng chuột thì khoảng cách biến mất** (`--ve-tay`, 11 ký tự dựng bằng
+bút tròn, cả ba model chạy trên cùng một ảnh):
+
+| model | 11 nét vẽ tay |
+|---|---|
+| CharViT | 8/11 |
+| CharCNN | 8/11 |
+| MLP | 8/11 |
+
+Ba model sai cùng một chỗ: `O`→`0` và `S`→`5` (cả CNN lẫn MLP), `E`→`F` (riêng CharViT).
+Nghĩa là 11 điểm accuracy chênh lệch chỉ tồn tại trên ảnh scan của EMNIST; khi vẽ thật
+thì model 15k tham số và model 446k tham số ngang nhau — giống hệt hiện tượng đã đo
+với chữ số ở mục trên.
+
 ## Demo tương tác (gui.py)
 
-Đầu cửa sổ có 3 nút chọn model, mỗi nút ghi luôn accuracy MNIST của nó:
+Đầu cửa sổ có **2 hàng nút**. Hàng trên chọn nhiệm vụ, hàng dưới chọn model trong nhiệm vụ đó.
+
+**Chữ số · MNIST** — 3 nút, mỗi nút ghi accuracy MNIST:
 
 | nút | model | lưới token | ai ra quyết định |
 |---|---|---|---|
@@ -96,17 +139,23 @@ Vài nét trong bộ này chính chủ còn mơ hồ (chữ 2 vẽ thiếu chân
 | **Q6 tự quyết** | TinyViT trên feature map Q5 | 13×13 = 169 | attention (head Q6) |
 | **Q5 quyết, Q6 gợi ý** | hybrid, head Q5 đóng băng | 13×13 = 169 | Linear của Q5 |
 
-Vẽ một chữ số bên trái, các bảng lần lượt hiện:
+**Ký tự · EMNIST** — 1 nút `Q6 attention · 47 ký tự` (CharViT, `char_vit.py`), kèm
+**CNN của bạn (mốc)** trong bảng so sánh. Đổi sang đây thì cọ vẽ tự dày lên
+(11 → 14 px) và ảnh vẽ được căn theo **hộp bao, cao 24/28 px** đúng chuẩn EMNIST —
+dùng nguyên `enhancement/emnist/preprocess.py`, không sửa file của bạn ấy.
 
-- **Ảnh 28×28** đã căn trọng tâm, đúng chuẩn MNIST.
+Vẽ một chữ bên trái, các bảng lần lượt hiện:
+
+- **Ảnh 28×28** sau khi căn chuẩn (MNIST hay EMNIST tùy nhiệm vụ, caption đổi theo).
 - **Bản đồ các "từ"** mà model thực sự nhìn: giá trị trung bình của mỗi khối 2×2
-  (ảnh gốc ở chế độ "ăn ảnh gốc", feature map ở hai chế độ kia; riêng hybrid là feature map
+  (ảnh gốc ở chế độ "ăn ảnh gốc"/"CharViT", feature map ở hai chế độ kia; riêng hybrid là feature map
   **sau khi** đã nhân `w = 1 + α·gate`, tức đúng cái rơi vào head Q5). Ô đang chọn có viền.
 - **Vùng được nhìn nhiều nhất** — trung bình cột của ma trận attention.
 - **Ô đang chọn nhìn vào đâu** — hàng của ma trận attention. Bấm vào một ô để đổi ô được chọn.
 
-Card dưới cùng: dự đoán + 5 lớp điểm cao nhất của model đang chọn, và bảng
-**"cả 3 model trên cùng nét vẽ"** để xem chúng có đồng ý nhau không (mũi tên chỉ model đang chọn).
+Card dưới cùng: dự đoán + 5 lớp điểm cao nhất của model đang chọn (47 lớp thì nhãn là ký tự,
+không phải chữ số), và bảng **"cả N model trên cùng nét vẽ"** để xem chúng có đồng ý nhau
+không (mũi tên chỉ model đang chọn).
 
 ## Những gì đã học được khi làm demo này
 

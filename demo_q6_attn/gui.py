@@ -1,5 +1,5 @@
 """
-Demo tkinter: ve chu so -> so sanh 3 cach dung attention cua Q6.
+Demo tkinter: ve chu -> xem attention cua Q6 nhin vao dau, tren 2 nhiem vu.
 
     python demo_q6_attn/gui.py
 
@@ -7,6 +7,11 @@ Can co weights:
     python demo_q6_attn/attn_vit.py --train-anh    # ViT an anh goc   -> tiny_vit_raw.pt
     python demo_q6_attn/attn_vit.py --train        # ViT tren feature map -> tiny_vit.pt
     python demo_q6_attn/hybrid_q5.py --train       # Q5 quyet, Q6 goi y   -> hybrid_q5.pt
+    python demo_q6_attn/char_vit.py --train        # ViT 47 ky tu EMNIST  -> char_vit.pt
+
+Chuyen giua "Chữ số" (MNIST, 3 cach dung Q5) va "Ký tự" (EMNIST 47 lop, char_vit.py)
+bang nut o dau cua so. Nhiem vu ky tu dung tien xu ly net ve cua ban
+(enhancement/emnist/preprocess.py) va lay CNN cua ban lam moc so sanh.
 """
 import os
 import sys
@@ -22,11 +27,14 @@ import torch.nn.functional as F
 
 import backend
 import attn_vit as A
+import char_vit as C
 
 backend.use_graphics = False
 
 CANVAS_PX = 280
-BRUSH_R = 11
+BRUSH_R = 11          # mong hon chut it: MNIST co net min hon EMNIST
+EMN = C.emnist_module("preprocess")     # tiền xử lý nét vẽ theo chuẩn EMNIST, của bạn ấy
+BRUSH_R_LETTER = EMN.BRUSH_R
 IMG_SCALE = 7
 TOKEN_SCALE = 15
 
@@ -39,7 +47,12 @@ ACCENT_SOFT = "#c9baf3"
 EDGE = "#e3dcf3"
 
 MODES = ("raw", "vit", "hyb")
-LABEL = {"raw": "Q6 ăn ảnh gốc", "vit": "Q6 tự quyết", "hyb": "Q5 quyết, Q6 gợi ý"}
+CHAR_MODE = "char"
+TASKS = ("digits", "letters")
+TASK_LABEL = {"digits": "Chữ số · MNIST", "letters": "Ký tự · EMNIST"}
+MODES_OF = {"digits": MODES, "letters": (CHAR_MODE,)}
+LABEL = {"raw": "Q6 ăn ảnh gốc", "vit": "Q6 tự quyết", "hyb": "Q5 quyết, Q6 gợi ý",
+         "char": "Q6 attention · 47 ký tự"}
 HEADLINE = {
     "raw": "Ảnh vẽ tay → 196 ô 2×2 ngay trên ảnh → Attention của Q6 vừa nhìn vừa tự quyết định.\n"
            "Không dùng conv của Q5, nên bản đồ attention ánh xạ thẳng lên nét bạn vẽ.",
@@ -47,16 +60,20 @@ HEADLINE = {
            "tự quyết định, head của Q5 bị bỏ hẳn.",
     "hyb": "Ảnh vẽ tay → conv Q5 → 169 ô → Attention chỉ được chỉnh lại từng vùng bằng\n"
            "w = 1 + α·gate, rồi feature map đó rơi vào Linear của Q5. Q5 vẫn là người trả lời.",
+    "char": "Kiến trúc y hệt bản trên nhưng bỏ hẳn Q5: 196 ô 2×2 của ảnh → 1 lớp attention → head\n"
+            "47 lớp (0-9, A-Z, 11 chữ thường). Chữ vẽ theo chuẩn EMNIST: căn hộp bao, cao 24/28 px.",
 }
 MAP_TITLE = {
     "raw": "196 từ model nhìn thấy",
     "vit": "169 từ trên feature map",
     "hyb": "169 từ sau khi Q6 chỉnh",
+    "char": "196 từ CharViT nhìn thấy",
 }
 MAP_SUB = {
     "raw": "giá trị trung bình mỗi khối 2×2 của ảnh · bấm vào một ô",
     "vit": "trung bình mỗi khối 2×2 của feature map · bấm vào một ô",
     "hyb": "feature map × (1 + α·gate) · cái thực sự vào head Q5",
+    "char": "trung bình mỗi khối 2×2 của ảnh 28×28 · bấm vào một ô",
 }
 
 
@@ -74,7 +91,7 @@ def make_brush(radius):
 
 
 def stamp(pixels, brush, x, y):
-    r = BRUSH_R
+    r = brush.shape[0] // 2
     x0, y0 = int(x) - r, int(y) - r
     sx0, sy0 = max(0, -x0), max(0, -y0)
     ex0, ey0 = max(0, x0), max(0, y0)
@@ -102,6 +119,12 @@ def preprocess(canvas):
     window = torch.tensor(padded[y0:y0 + win, x0:x0 + win], dtype=torch.float32)
     out = F.interpolate(window[None, None], size=(28, 28), mode="area")[0, 0].numpy()
     return np.clip(out, 0.0, 1.0)
+
+
+def preprocess_emn(canvas):
+    """Chuan EMNIST: co theo hop bao, canh lon 24/28, can giua theo hop bao (dung cua ban ay)."""
+    out = EMN.preprocess(canvas)
+    return None if out is None else np.clip(out, 0.0, 1.0)
 
 
 # --------------------------------------------------------------------------- #
@@ -154,7 +177,7 @@ def token_grid(arr):
 
 
 # --------------------------------------------------------------------------- #
-# Ba cach dung attention, cung mot luoi net ve
+# Cac model, cung mot luoi net ve
 # --------------------------------------------------------------------------- #
 def load_models():
     """Du model + do chinh xac, bo qua model chua train."""
@@ -169,7 +192,19 @@ def load_models():
     if os.path.exists(H.CKPT):
         out["hyb"] = H.load_model()[0]
         accs["hyb"] = float(torch.load(H.CKPT, map_location="cpu")["acc"])
+    if os.path.exists(C.CKPT):
+        out[CHAR_MODE] = A.load_model(C.CKPT)
+        accs[CHAR_MODE] = float(torch.load(C.CKPT, map_location="cpu")["acc"])
     return out, accs
+
+
+def load_baselines():
+    """Model moc cua ban (enhancement/emnist/weights) de do tren cung net ve."""
+    path = os.path.join(C.EMNIST_DIR, "weights", "cnn.pt")
+    if not os.path.exists(path):
+        return None
+    net, _chars, acc = C.emnist_module("model").load(path)
+    return net
 
 
 def model_input(model, img, fm):
@@ -203,42 +238,52 @@ def gated_map(model, fm):
 # Giao dien
 # --------------------------------------------------------------------------- #
 class App:
-    def __init__(self, root, models, accs, kernel):
+    def __init__(self, root, models, accs, kernel, chars, cnn):
         self.models, self.accs, self.kernel = models, accs, kernel
+        self.chars, self.cnn = chars, cnn
         self.root = root
-        root.title("Q6 · Model đang nhìn vào vùng nào của chữ số?")
+        root.title("Q6 · Model đang nhìn vào vùng nào của chữ?")
         root.resizable(False, False)
         root.configure(bg=BG)
 
         self.pixels = np.zeros((CANVAS_PX, CANVAS_PX), dtype=np.float32)
-        self.brush = make_brush(BRUSH_R)
+        self.brush_r = BRUSH_R
+        self.brush = make_brush(self.brush_r)
         self.last = None
         self.sel = None
         self.img = None
         self.fm = None
         self.map_arr = None
         self.weights = None
-        self.mode = tk.StringVar(value=next(k for k in MODES if k in models))
+        self.task = tk.StringVar(value="digits" if any(k in models for k in MODES)
+                                 else "letters")
+        self.mode = tk.StringVar(value=next(k for k in MODES_OF[self.task.get()]
+                                            if k in models))
 
         head = tk.Frame(root, bg=BG)
         head.pack(fill="x", padx=20, pady=(14, 2))
-        tk.Label(head, text="Q6 · Model đang nhìn vào vùng nào của chữ số?",
+        tk.Label(head, text="Q6 · Model đang nhìn vào vùng nào của chữ?",
                  font=font(19, "bold"), bg=BG, fg=INK).pack(anchor="w")
         self.subtitle = tk.Label(head, bg=BG, fg=MUTED, font=font(11), anchor="w",
                                  justify="left")
         self.subtitle.pack(anchor="w", pady=(3, 0))
 
-        tabs = tk.Frame(head, bg=BG)
-        tabs.pack(anchor="w", pady=(9, 0))
-        self.pills = {}
-        for key in MODES:
-            if key not in models:
+        tasks = tk.Frame(head, bg=BG)
+        tasks.pack(anchor="w", pady=(9, 0))
+        self.task_pills = {}
+        for key in TASKS:
+            if not any(k in models for k in MODES_OF[key]):
                 continue
-            b = tk.Button(tabs, text="%s  ·  %.2f%%" % (LABEL[key], accs[key] * 100),
-                          font=font(11, "bold"), relief="flat", bd=0, cursor="hand2",
-                          command=lambda k=key: self.set_mode(k))
-            b.pack(side="left", padx=(0, 8), ipadx=10, ipady=4)
-            self.pills[key] = b
+            b = tk.Button(tasks, text=TASK_LABEL[key], font=font(11, "bold"), relief="flat",
+                          bd=0, cursor="hand2", width=17,
+                          command=lambda k=key: self.set_task(k))
+            b.pack(side="left", padx=(0, 6), ipady=3)
+            self.task_pills[key] = b
+
+        tabs = tk.Frame(head, bg=BG)
+        tabs.pack(anchor="w", pady=(6, 0))
+        self.tabs = tabs
+        self.pills = {}
         self.draw_tabs()
 
         body = tk.Frame(root, bg=BG)
@@ -246,8 +291,9 @@ class App:
 
         pen = tk.Frame(body, bg=BG)
         pen.pack(side="left", anchor="n")
-        tk.Label(pen, text="Vẽ một chữ số (0–9)", font=font(12, "bold"), bg=BG,
-                 fg=INK).pack(anchor="w", pady=(0, 6))
+        self.pen_title = tk.Label(pen, text="Vẽ một chữ số (0–9)", font=font(12, "bold"),
+                                  bg=BG, fg=INK)
+        self.pen_title.pack(anchor="w", pady=(0, 6))
         self.canvas = tk.Canvas(pen, width=CANVAS_PX, height=CANVAS_PX, bg="white",
                                 highlightthickness=2, highlightbackground=ACCENT,
                                 cursor="crosshair")
@@ -264,8 +310,9 @@ class App:
         self.canvas.bind("<B1-Motion>", self.on_drag)
         self.canvas.bind("<ButtonRelease-1>", self.on_release)
 
-        self.img_panel = self.panel(body, "Ảnh 28×28", "đã căn chuẩn MNIST", IMG_SCALE,
-                                    wrap=28 * IMG_SCALE)
+        self.img_panel = self.panel(body, "Ảnh 28×28",
+                                    "đã căn trọng tâm, cao 20/28 px (chuẩn MNIST)",
+                                    IMG_SCALE, wrap=28 * IMG_SCALE)
         self.map_panel = self.panel(body, MAP_TITLE["raw"], MAP_SUB["raw"], TOKEN_SCALE,
                                     wrap=14 * TOKEN_SCALE)
         self.recv_panel = self.panel(body, "Vùng được nhìn nhiều nhất",
@@ -297,8 +344,9 @@ class App:
 
         cmp_ = tk.Frame(card, bg=CARD)
         cmp_.pack(side="left", padx=(26, 0), pady=12)
-        tk.Label(cmp_, text="CẢ 3 MODEL TRÊN CÙNG NÉT VẼ", font=font(10, "bold"), bg=CARD,
-                 fg=MUTED, justify="left").pack(anchor="w")
+        self.cmp_title = tk.Label(cmp_, text="CÁC MODEL TRÊN CÙNG NÉT VẼ",
+                                  font=font(10, "bold"), bg=CARD, fg=MUTED, justify="left")
+        self.cmp_title.pack(anchor="w")
         self.compare = tk.Label(cmp_, justify="left", anchor="w", bg=CARD, fg=INK,
                                 font=font(11))
         self.compare.pack(anchor="w", pady=(7, 0))
@@ -330,13 +378,45 @@ class App:
         return {"label": lbl, "scale": scale, "caption": cap, "title": ttl}
 
     def draw_tabs(self):
+        for b in self.pills.values():
+            b.destroy()
+        self.pills = {}
+        for key in MODES_OF[self.task.get()]:
+            if key not in self.models:
+                continue
+            b = tk.Button(self.tabs, text="%s  ·  %.2f%%" % (LABEL[key], self.accs[key] * 100),
+                          font=font(11, "bold"), relief="flat", bd=0, cursor="hand2",
+                          command=lambda k=key: self.set_mode(k))
+            b.pack(side="left", padx=(0, 8), ipadx=10, ipady=4)
+            self.pills[key] = b
         for key, b in self.pills.items():
             on = key == self.mode.get()
             b.config(bg=ACCENT if on else ACCENT_SOFT, fg="white" if on else INK)
+        for key, b in self.task_pills.items():
+            on = key == self.task.get()
+            b.config(bg=INK if on else "#e6e0f5", fg="white" if on else MUTED)
 
     @property
     def side(self):
         return self.models[self.mode.get()].side
+
+    def set_task(self, key):
+        if key == self.task.get():
+            return
+        self.task.set(key)
+        self.mode.set(next(k for k in MODES_OF[key] if k in self.models))
+        self.brush_r = BRUSH_R_LETTER if key == "letters" else BRUSH_R
+        self.brush = make_brush(self.brush_r)
+        self.pixels[:] = 0
+        self.canvas.delete("all")
+        self.pen_title.config(text=("Vẽ một ký tự (0-9, A-Z, a-z)" if key == "letters"
+                                    else "Vẽ một chữ số (0–9)"))
+        self.img_panel["caption"].config(
+            text="căn hộp bao, cao 24/28 px (chuẩn EMNIST)" if key == "letters"
+                 else "đã căn trọng tâm, cao 20/28 px (chuẩn MNIST)")
+        self.sel = None
+        self.draw_tabs()
+        self.set_mode(self.mode.get())
 
     def set_mode(self, key):
         self.mode.set(key)
@@ -371,7 +451,7 @@ class App:
         for i in range(steps + 1):
             t = i / steps
             stamp(self.pixels, self.brush, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
-        self.canvas.create_line(x0, y0, x1, y1, width=2 * BRUSH_R, fill="black",
+        self.canvas.create_line(x0, y0, x1, y1, width=2 * self.brush_r, fill="black",
                                 capstyle="round", smooth=True)
 
     def clear(self):
@@ -391,24 +471,31 @@ class App:
         """Ban do o ma nguoi dung bam vao: gia tri cua tung 'tu'."""
         if self.map_arr is None:
             return np.zeros((self.side, self.side, 3), np.uint8)
-        if self.mode.get() == "raw":
+        if self.mode.get() in ("raw", CHAR_MODE):
             return gray_rgb(self.map_arr, 1.0)
         return signed_rgb(self.map_arr)
 
     # --- du doan ---
     def predict(self):
-        img = preprocess(self.pixels)
+        letters = self.task.get() == "letters"
+        img = preprocess_emn(self.pixels) if letters else preprocess(self.pixels)
         if img is None:
             self.img = self.fm = self.map_arr = self.weights = None
             self.show()
             return
         self.img = img
-        self.fm = A.convolve_one(img, self.kernel)
         mode = self.mode.get()
-        base = (img if mode == "raw" else
-                gated_map(self.models["hyb"], self.fm) if mode == "hyb" else self.fm)
+        if mode == CHAR_MODE:
+            base = img
+        else:
+            self.fm = A.convolve_one(img, self.kernel)
+            base = (img if mode == "raw" else
+                    gated_map(self.models["hyb"], self.fm) if mode == "hyb" else self.fm)
         self.map_arr = token_grid(base)
         self.show()
+
+    def name_of(self, idx):
+        return self.chars[int(idx)] if self.task.get() == "letters" else str(int(idx))
 
     def show(self):
         blank = np.full((28, 28), 0.0, dtype=np.float32)
@@ -418,42 +505,46 @@ class App:
             self.put(self.recv_panel, np.zeros((self.side, self.side)))
             self.put(self.look_panel, np.zeros((self.side, self.side)))
             self.result.config(text="—", fg=MUTED)
-            self.sub.config(text="vẽ một chữ số để bắt đầu")
+            self.sub.config(text="vẽ một chữ để bắt đầu")
             self.draw_bars([])
             self.compare.config(text="—")
+            self.cmp_title.config(text="CÁC MODEL TRÊN CÙNG NÉT VẼ")
             return
 
         x_img = torch.tensor(self.img[None])
-        x_fm = torch.tensor(self.fm[None])
-        all_probs = {}
-        for key in MODES:
+        x_fm = None if self.fm is None else torch.tensor(self.fm[None])
+        rows = []
+        for key in MODES_OF[self.task.get()]:
             if key not in self.models:
                 continue
             m = self.models[key]
-            all_probs[key] = probs_of(m, x_img if m.side == A.IMG_SIDE else x_fm)
-        probs = all_probs[self.mode.get()]
-        m = self.models[self.mode.get()]
+            x = x_img if m.side == A.IMG_SIDE else x_fm
+            rows.append((LABEL[key], probs_of(m, x), key == self.mode.get(), m))
+        if self.task.get() == "letters" and self.cnn is not None:
+            rows.append(("CNN của bạn (mốc)", probs_of(self.cnn, x_img), False, None))
+        active = next(r for r in rows if r[2])
+        probs, m = active[1], active[3]
         self.weights = attention_of(m, x_img if m.side == A.IMG_SIDE else x_fm)
 
         self.put(self.recv_panel, A.attention_received(self.weights, self.side))
         order = np.argsort(probs)[::-1][:5]
         top = int(order[0])
-        self.result.config(text="%d  ·  %.1f%%" % (top, probs[top] * 100), fg=ACCENT)
-        self.sub.config(text="%s · head %s" % (LABEL[self.mode.get()],
-                                                "Q5" if self.mode.get() == "hyb" else "Q6"))
+        self.result.config(text="%s  ·  %.1f%%" % (self.name_of(top), probs[top] * 100),
+                           fg=ACCENT)
+        self.sub.config(text="%d lớp · lưới %d×%d token · %s"
+                        % (len(probs), self.side, self.side,
+                           "head Q5" if self.mode.get() == "hyb" else "head Q6"))
         self.draw_bars([(int(d), float(probs[d])) for d in order])
-        self.draw_compare(all_probs)
+        self.draw_compare(rows)
         self.refresh_look()
 
-    def draw_compare(self, all_probs):
+    def draw_compare(self, rows):
+        self.cmp_title.config(text="CẢ %d MODEL TRÊN CÙNG NÉT VẼ" % len(rows))
         lines = []
-        for key in MODES:
-            if key not in all_probs:
-                continue
-            p = all_probs[key]
+        for name, p, on, _m in rows:
             d = int(p.argmax())
-            mark = "▶ " if key == self.mode.get() else "   "
-            lines.append("%s%-20s %d  %.1f%%" % (mark, LABEL[key], d, p[d] * 100))
+            lines.append("%s%-24s %s  %.1f%%" % ("▶ " if on else "   ", name,
+                                                 self.name_of(d), p[d] * 100))
         self.compare.config(text="\n".join(lines))
 
     def draw_bars(self, pairs):
@@ -465,7 +556,7 @@ class App:
         pmax = max(pairs[0][1], 1e-6)
         for i, (d, p) in enumerate(pairs):
             y = 12 + i * 21
-            c.create_text(9, y, text=str(d), font=font(11, "bold"), fill=INK)
+            c.create_text(9, y, text=self.name_of(d), font=font(11, "bold"), fill=INK)
             c.create_rectangle(x0, y - 7, x0 + wmax, y + 7, fill="#efeaf9", outline="")
             c.create_rectangle(x0, y - 7, x0 + max(3.0, wmax * p / pmax), y + 7,
                                fill=ACCENT if i == 0 else ACCENT_SOFT, outline="")
@@ -519,12 +610,14 @@ def main():
     models, accs = load_models()
     if not models:
         raise SystemExit("Chưa có weights. Chạy trước:  python demo_q6_attn/attn_vit.py --train")
-    for key in MODES:
+    for key in MODES + (CHAR_MODE,):
         if key in models:
-            print("%-22s %6.2f%%  luoi %dx%d" % (LABEL[key], accs[key] * 100,
+            print("%-24s %6.2f%%  luoi %dx%d" % (LABEL[key], accs[key] * 100,
                                                  models[key].side, models[key].side))
+    chars = C.load_chars() if CHAR_MODE in models else []
+    cnn = load_baselines() if CHAR_MODE in models else None
     root = tk.Tk()
-    App(root, models, accs, A.load_q5_kernel())
+    App(root, models, accs, A.load_q5_kernel(), chars, cnn)
     root.mainloop()
 
 
