@@ -1,0 +1,84 @@
+{
+  "arch": "cnn",
+  "test_acc": 0.9014361500740051,
+  "params": 446415,
+  "epochs": 30,
+  "train_size": 112800,
+  "top_confusions": [
+    {
+      "true": "O",
+      "pred": "0",
+      "count": 222
+    },
+    {
+      "true": "L",
+      "pred": "1",
+      "count": 143
+    },
+    {
+      "true": "F",
+      "pred": "f",
+      "count": 138
+    },
+    {
+      "true": "I",
+      "pred": "1",
+      "count": 137
+    },
+    {
+      "true": "q",
+      "pred": "9",
+      "count": 102
+    },
+    {
+      "true": "f",
+      "pred": "F",
+      "count": 102
+    },
+    {
+      "true": "1",
+      "pred": "L",
+      "count": 90
+    },
+    {
+      "true": "g",
+      "pred": "9",
+      "count": 49
+    },
+    {
+      "true": "I",
+      "pred": "L",
+      "count": 46
+    },
+    {
+      "true": "2",
+      "pred": "Z",
+      "count": 42
+    },
+    {
+      "true": "g",
+      "pred": "q",
+      "count": 37
+    },
+    {
+      "true": "0",
+      "pred": "O",
+      "count": 36
+    },
+    {
+      "true": "q",
+      "pred": "g",
+      "count": 35
+    },
+    {
+      "true": "L",
+      "pred": "I",
+      "count": 25
+    },
+    {
+      "true": "9",
+      "pred": "g",
+      "count": 25
+    }
+  ]
+}

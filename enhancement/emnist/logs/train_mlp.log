@@ -1,0 +1,45 @@
+arch=mlp  params=545327  device=cuda  train=112800  test=18800
+epoch  1/30  loss 2.7061  test acc 65.77%  (3s)
+epoch  2/30  loss 1.9807  test acc 75.99%  (5s)
+epoch  3/30  loss 1.6764  test acc 80.48%  (7s)
+epoch  4/30  loss 1.5426  test acc 81.76%  (9s)
+epoch  5/30  loss 1.4930  test acc 82.68%  (11s)
+epoch  6/30  loss 1.4839  test acc 82.81%  (13s)
+epoch  7/30  loss 1.4938  test acc 82.67%  (15s)
+epoch  8/30  loss 1.5073  test acc 82.80%  (16s)
+epoch  9/30  loss 1.5161  test acc 82.51%  (18s)
+epoch 10/30  loss 1.5066  test acc 82.80%  (20s)
+epoch 11/30  loss 1.4953  test acc 83.16%  (22s)
+epoch 12/30  loss 1.4830  test acc 83.33%  (23s)
+epoch 13/30  loss 1.4748  test acc 84.24%  (25s)
+epoch 14/30  loss 1.4560  test acc 84.01%  (27s)
+epoch 15/30  loss 1.4387  test acc 83.91%  (28s)
+epoch 16/30  loss 1.4186  test acc 83.92%  (30s)
+epoch 17/30  loss 1.4036  test acc 84.81%  (32s)
+epoch 18/30  loss 1.3847  test acc 85.38%  (33s)
+epoch 19/30  loss 1.3604  test acc 85.36%  (35s)
+epoch 20/30  loss 1.3399  test acc 85.71%  (36s)
+epoch 21/30  loss 1.3206  test acc 85.82%  (38s)
+epoch 22/30  loss 1.3005  test acc 86.05%  (40s)
+epoch 23/30  loss 1.2850  test acc 86.28%  (41s)
+epoch 24/30  loss 1.2663  test acc 86.36%  (43s)
+epoch 25/30  loss 1.2556  test acc 86.84%  (45s)
+epoch 26/30  loss 1.2464  test acc 86.79%  (46s)
+epoch 27/30  loss 1.2365  test acc 86.81%  (48s)
+epoch 28/30  loss 1.2257  test acc 86.68%  (50s)
+epoch 29/30  loss 1.2244  test acc 86.82%  (52s)
+epoch 30/30  loss 1.2244  test acc 86.82%  (54s)
+
+Độ chính xác test cuối: 86.82%
+Các cặp hay nhầm nhất:
+  L -> 1 : 204 lần
+  F -> f : 191 lần
+  O -> 0 : 178 lần
+  q -> 9 : 146 lần
+  I -> 1 : 146 lần
+  g -> 9 : 71 lần
+  f -> F : 69 lần
+  0 -> O : 61 lần
+  2 -> Z : 52 lần
+  5 -> S : 47 lần
+Đã lưu: /data/lamtd/emnist/weights/mlp.pt

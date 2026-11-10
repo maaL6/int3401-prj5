@@ -41,8 +41,8 @@ class PerceptronModel(Module):
         """
         super(PerceptronModel, self).__init__()
 
-        "*** YOUR CODE HERE ***"
-
+        # Initialize weight parameter as a 1 x dimensions vector
+        self.w = Parameter(ones(1, dimensions))
 
     def get_weights(self):
         """
@@ -60,9 +60,9 @@ class PerceptronModel(Module):
 
         The pytorch function `tensordot` may be helpful here.
         """
-        "*** YOUR CODE HERE ***"
-
-        
+        # Compute dot product between x and self.w along the feature dimension
+        # Reshape the output to a 1D tensor with a single element as expected
+        return tensordot(x, self.w, dims=([-1], [-1])).view(1)
 
     def get_prediction(self, x):
         """
@@ -72,7 +72,8 @@ class PerceptronModel(Module):
         """
         score = self(x)
 
-        "*** YOUR CODE HERE ***"
+        # Returns +1 if dot product score is non-negative, else -1
+        return 1 if score.item() >= 0.0 else -1
 
 
 
@@ -87,7 +88,12 @@ class RegressionModel(Module):
         # Initialize your model parameters here
         "*** YOUR CODE HERE ***"
         super().__init__()
-   
+        # Architecture: 2 hidden layers with 128 units each
+        # Input dimension is 1 (mapping a real number x to sin(x))
+        hidden_dimension = 128
+        self.layer1 = Linear(1, hidden_dimension)
+        self.layer2 = Linear(hidden_dimension, hidden_dimension)
+        self.layer3 = Linear(hidden_dimension, 1)
 
     def forward(self, x):
         """
@@ -99,6 +105,12 @@ class RegressionModel(Module):
             A node with shape (batch_size x 1) containing predicted y-values
         """
         "*** YOUR CODE HERE ***"
+        # Forward pass through first hidden layer with ReLU non-linearity
+        hidden_layer_1 = relu(self.layer1(x))
+        # Forward pass through second hidden layer with ReLU non-linearity
+        hidden_layer_2 = relu(self.layer2(hidden_layer_1))
+        # Output layer without activation to output arbitrary real numbers
+        return self.layer3(hidden_layer_2)
 
 
 class DigitClassificationModel(Module):
@@ -168,8 +180,14 @@ class LanguageIDModel(Module):
         self.num_chars = 47
         self.languages = ["English", "Spanish", "Finnish", "Dutch", "Polish"]
         super(LanguageIDModel, self).__init__()
+
         "*** YOUR CODE HERE ***"
         # Initialize your model parameters here
+
+        d = 256
+        self.layer_x = Linear(self.num_chars, d)       
+        self.layer_h = Linear(d, d)         
+        self.layer_out = Linear(d, len(self.languages))      
 
 
 
@@ -203,7 +221,12 @@ class LanguageIDModel(Module):
                 (also called logits)
         """
         "*** YOUR CODE HERE ***"
+        h = relu(self.layer_x(xs[0]))
+        for x in xs[1:]:
+            h = relu(self.layer_x(x) + self.layer_h(h))   
+        scores = self.layer_out(h)
 
+        return scores
 
 
 def Convolve(input: tensor, weight: tensor):

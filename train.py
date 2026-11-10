@@ -30,7 +30,21 @@ def train_perceptron(model, dataset):
     """
     with no_grad():
         dataloader = DataLoader(dataset, batch_size=1, shuffle=True)
-        "*** YOUR CODE HERE ***"
+        is_converged = False
+
+        # Continuously train in epochs until a full pass achieves 100% accuracy without errors
+        while not is_converged:
+            is_converged = True
+            for batch in dataloader:
+                batch_features = batch['x']
+                batch_label = batch['label']
+
+                # If the predicted label disagrees with ground truth, update weights
+                prediction = model.get_prediction(batch_features)
+                if prediction != batch_label.item():
+                    # Perceptron update rule: w <- w + y * x
+                    model.w += batch_label * batch_features
+                    is_converged = False
 
 
 def train_regression(model, dataset):
@@ -49,6 +63,42 @@ def train_regression(model, dataset):
         
     """
     "*** YOUR CODE HERE ***"
+    batch_size = 20
+    learning_rate = 0.005
+    target_loss = 0.015
+
+    dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
+    optimizer = optim.Adam(model.parameters(), lr=learning_rate)
+
+    # Train iteratively until the average loss across all batches falls below target threshold
+    max_epochs = 1000
+    for epoch in range(max_epochs):
+        total_loss = 0.0
+        for batch in dataloader:
+            features = batch['x']
+            labels = batch['label']
+
+            # Reset gradients before forward pass
+            optimizer.zero_grad()
+
+            # Forward pass to compute predictions
+            predictions = model(features)
+
+            # Calculate MSE loss
+            loss = regression_loss(predictions, labels)
+
+            # Backward pass to compute gradients
+            loss.backward()
+
+            # Update model parameters
+            optimizer.step()
+
+            total_loss += loss.item()
+
+        # Check average loss across the epoch
+        average_loss = total_loss / len(dataloader)
+        if average_loss < target_loss:
+            break
 
 
 def train_digitclassifier(model, dataset):
@@ -90,6 +140,24 @@ def train_languageid(model, dataset):
     """
     model.train()
     "*** YOUR CODE HERE ***"
+    optimizer = optim.Adam(model.parameters(), lr=0.001)    
+    dataloader = DataLoader(dataset, batch_size=64, shuffle=True)
+
+    for epoch in range(30):       
+        for batch in dataloader:
+            x = movedim(batch['x'], 0, 1)
+            y = batch['label']
+
+            optimizer.zero_grad()
+            y_pred = model(list(x))
+            loss = languageid_loss(y_pred, y)
+
+            loss.backward()
+            optimizer.step()
+
+        val_acc = dataset.get_validation_accuracy()        
+        if val_acc >= 0.85:
+            break
 
 
 
