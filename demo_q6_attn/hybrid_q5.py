@@ -32,27 +32,30 @@ CKPT = os.path.join(HERE, "weights", "hybrid_q5.pt")
 
 
 class HybridQ5(Module):
-    def __init__(self, q5, d_model=D_MODEL):
+    def __init__(self, q5, d_model=D_MODEL, side=A.SIDE):
         super().__init__()
+        self.side, self.n_token = side, side * side
         self.q5 = q5                      # conv + Linear cua Q5, de nguyen
         for p in self.q5.parameters():     # Q5 quyet dinh -> khong cho doi
             p.requires_grad_(False)
         self.embed = Linear(A.PATCH * A.PATCH, d_model)
-        self.pos = Parameter(torch.zeros(A.N_TOKEN, d_model))
-        self.attn = models.Attention(d_model, A.N_TOKEN)
+        self.pos = Parameter(torch.zeros(self.n_token, d_model))
+        self.attn = models.Attention(d_model, self.n_token)
         self.attn.mask.fill_(1.0)          # anh khong co thu tu truoc sau
         self.gate = Linear(d_model, 1)
         self.alpha = Parameter(torch.zeros(1))   # 0 = "Q6 im lang", Q5 tu quyet
 
+    def tokens(self, fm):
+        """Feature map 26x26 -> 169 token (moi token = 1 o 2x2)."""
+        b, s, p = fm.shape[0], self.side, A.PATCH
+        x = fm.view(b, s, p, s, p).permute(0, 1, 3, 2, 4)
+        return self.embed(x.reshape(b, self.n_token, p * p)) + self.pos
+
     def gate_map(self, fm):
-        """Feature map 26x26 -> 169 token -> attention -> trong so 13x13 cho tung vung."""
-        b = fm.shape[0]
-        p = fm.view(b, A.SIDE, A.PATCH, A.SIDE, A.PATCH).permute(0, 1, 3, 2, 4)
-        p = p.reshape(b, A.N_TOKEN, A.PATCH * A.PATCH)
-        tok = self.embed(p) + self.pos
-        tok = tok + self.attn(tok)
-        g = torch.tanh(self.gate(tok)).squeeze(-1)          # (B, 169)
-        return g.view(b, A.SIDE, A.SIDE)
+        """Attention cua Q6 -> trong so gate cho tung vung 13x13."""
+        tok = self.tokens(fm)
+        g = torch.tanh(self.gate(tok + self.attn(tok))).squeeze(-1)   # (B, n_token)
+        return g.view(fm.shape[0], self.side, self.side)
 
     def forward(self, fm):
         g = self.gate_map(fm)

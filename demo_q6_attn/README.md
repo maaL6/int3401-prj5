@@ -3,7 +3,8 @@
 Thư mục **tách rời**, chỉ ĐỌC `models.py`, `backend.py`, `data/`, `demo/weights/q5_conv.pt`.
 Không sửa và không ghi vào bất kỳ thư mục nào khác.
 
-Bốn file: `attn_vit.py` (model + train), `gui.py` (cửa sổ vẽ), `make_figures.py` (PNG cho slide),
+Bốn file: `attn_vit.py` (model + train, cả hai chế độ ảnh gốc/feature map), `gui.py`
+(cửa sổ vẽ, chọn 1 trong 3 model), `make_figures.py` (PNG cho slide),
 `hybrid_q5.py` (phương án "Q5 quyết định").
 
 ## Ý tưởng
@@ -13,14 +14,18 @@ Q5 biến ảnh 28×28 thành feature map 26×26 bằng kernel 3×3.
 `Attention` của Q6 (dùng nguyên code trong `models.py`) quyết định: khi phân loại chữ số,
 model dồn sự chú ý vào vùng nét nào. Đây là bản thu nhỏ của Vision Transformer.
 
+Cũng có bản **không qua Q5**: cắt thẳng ảnh 28×28 thành 14×14 = 196 từ 2×2
+(`--train-anh`, `weights/tiny_vit_raw.pt`). Cùng một kiến trúc, chỉ khác lưới token.
+
 ## Chạy
 
 Từ thư mục gốc của project, với môi trường `cs188`:
 
-    python demo_q6_attn/gui.py                 # demo tương tác (weights đã train sẵn)
-    python demo_q6_attn/attn_vit.py            # in accuracy hiện tại
-    python demo_q6_attn/attn_vit.py --train    # train lại, ~5 phút
-    python demo_q6_attn/attn_vit.py --ve-tay   # đo 19 nét vẽ tay, so 4 model
+    python demo_q6_attn/gui.py                 # demo tương tác, 3 model 1 cửa sổ
+    python demo_q6_attn/attn_vit.py            # in accuracy của cả hai bản ViT
+    python demo_q6_attn/attn_vit.py --train    # train lại bản tren feature map, ~5 phút
+    python demo_q6_attn/attn_vit.py --train-anh  # train ban an anh goc 28x28, ~22 phút
+    python demo_q6_attn/attn_vit.py --ve-tay   # đo 19 nét vẽ tay, so 5 model
     python demo_q6_attn/make_figures.py        # in PNG vào demo_q6_attn/out/
     python demo_q6_attn/hybrid_q5.py --train   # phương án Q5 quyết định
 
@@ -28,15 +33,15 @@ Từ thư mục gốc của project, với môi trường `cs188`:
 
 Trên đủ 10000 ảnh test của MNIST:
 
-| model | accuracy |
-|---|---|
-| Q3 MLP | 98.40% |
-| Q5 convolution | 94.36% |
-| **TinyViT (Q5 feature map + Q6 attention)** | **97.34%** |
+| model | accuracy | khi test bị xoay/lệch |
+|---|---|---|
+| Q3 MLP | 98.40% | — |
+| Q5 convolution | 94.36% | — |
+| **TinyViT (Q5 feature map + Q6 attention)** | **97.34%** | 96.07% |
+| **TinyViT (ăn ảnh gốc, bỏ Q5)** | **96.72%** | 96.12% |
 
 Cấu hình: `pool="max"`, 20000 ảnh train, 40 epoch, 1 lớp attention 32 chiều,
-augmentation `jitter()` (xoay ±15°, co giãn ±15%, lệch 7% áp lên feature map).
-Khi đo ngay trên tập test nhưng bị xoay/lệch ngẫu nhiên: **96.07%**.
+augmentation `jitter()` (xoay ±15°, co giãn ±15%, lệch 7% áp lên bản đồ 2 chiều).
 
 ## Case study: chữ 1 vẽ tay bị đọc thành 4
 
@@ -62,30 +67,46 @@ Cách sửa: thêm augmentation hình học (`jitter`) khi train. Sau đó TinyV
 ## Độ robust trên nét vẽ tay (không phải ảnh MNIST)
 
 `python demo_q6_attn/attn_vit.py --ve-tay` dựng 18 chữ số bằng bút tròn (như vẽ trong GUI)
-cộng với chữ 1 thật ở trên, rồi chạy cả 4 model trên cùng tập nét:
+cộng với chữ 1 thật ở trên, rồi chạy cả 5 model trên cùng tập nét:
 
 | model | MNIST | 19 nét vẽ tay |
 |---|---|---|
 | Q3 MLP | 98.40% | 12/19 = 63% |
 | Q5 convolution | 94.36% | 11/19 = 58% |
 | hybrid (Q5 quyết + Q6 gợi ý) | 95.37% | 12/19 = 63% |
-| **TinyViT (Q6 tự quyết)** | **97.34%** | **13/19 = 68%** |
+| **TinyViT (Q6 tự quyết, trên feature map)** | **97.34%** | **13/19 = 68%** |
+| **TinyViT (ăn ảnh gốc, không qua Q5)** | 96.72% | **13/19 = 68%** |
+
+Conv của Q5 **không** giúp model robust hơn với nét vẽ tay: hai bản hòa nhau 68%, và trên
+đúng chữ 1 vẽ thật thì bản ảnh gốc còn tự tin hơn (1 = 98% so với 1 = 96%). Nó chỉ giúp
+hội tụ nhanh hơn một chút và cho thêm 0,6 điểm trên MNIST sạch. Đổi lại, bản ảnh gốc có
+bản đồ attention ánh xạ **thẳng lên nét vẽ**, dễ kể chuyện hơn khi chiếu.
 
 Nghĩa là khi vẽ tay, **model nào cũng sai khoảng 1/3 số nét**, kể cả Q3 của cả nhóm —
 đó là khoảng cách phân phối giữa ảnh MNIST và nét vẽ, không phải Q6 làm model tệ đi.
-Vài nét trong bộ này chính chủ còn mơ hồ (chữ 2 vẽ thiếu chân bị cả 4 model đọc thành 3).
+Vài nét trong bộ này chính chủ còn mơ hồ (chữ 2 vẽ thiếu chân bị cả 5 model đọc thành 3).
 
 ## Demo tương tác (gui.py)
 
-Vẽ một chữ số bên trái. Ba bảng bên phải hiện lần lượt:
+Đầu cửa sổ có 3 nút chọn model, mỗi nút ghi luôn accuracy MNIST của nó:
+
+| nút | model | lưới token | ai ra quyết định |
+|---|---|---|---|
+| **Q6 ăn ảnh gốc** | TinyViT trên ảnh 28×28 | 14×14 = 196 | attention (head Q6) |
+| **Q6 tự quyết** | TinyViT trên feature map Q5 | 13×13 = 169 | attention (head Q6) |
+| **Q5 quyết, Q6 gợi ý** | hybrid, head Q5 đóng băng | 13×13 = 169 | Linear của Q5 |
+
+Vẽ một chữ số bên trái, các bảng lần lượt hiện:
 
 - **Ảnh 28×28** đã căn trọng tâm, đúng chuẩn MNIST.
-- **Feature map 26×26** của Q5 (đỏ = dương, lục = âm), có viền trắng quanh ô đang được chọn.
-- **Vùng nào ĐƯỢC nhìn nhiều nhất** — trung bình cột của ma trận attention,
-  tức là vùng nét nào nhận sự chú ý từ cả 169 ô.
+- **Bản đồ các "từ"** mà model thực sự nhìn: giá trị trung bình của mỗi khối 2×2
+  (ảnh gốc ở chế độ "ăn ảnh gốc", feature map ở hai chế độ kia; riêng hybrid là feature map
+  **sau khi** đã nhân `w = 1 + α·gate`, tức đúng cái rơi vào head Q5). Ô đang chọn có viền.
+- **Vùng được nhìn nhiều nhất** — trung bình cột của ma trận attention.
+- **Ô đang chọn nhìn vào đâu** — hàng của ma trận attention. Bấm vào một ô để đổi ô được chọn.
 
-Bấm vào một ô trên feature map: bảng thứ tư hiện **ô đó đang NHIN những vùng nào**
-(hàng của ma trận attention). Đây chính là câu hỏi "it nhìn cat 99%" nhưng bằng ảnh.
+Card dưới cùng: dự đoán + 5 lớp điểm cao nhất của model đang chọn, và bảng
+**"cả 3 model trên cùng nét vẽ"** để xem chúng có đồng ý nhau không (mũi tên chỉ model đang chọn).
 
 ## Những gì đã học được khi làm demo này
 
@@ -126,7 +147,7 @@ Không để TinyViT tự phân loại, mà cho attention **chỉ được chỉ
 Đã train và đo: hybrid đạt **95.37%** trên 10000 ảnh test, đi lên đều theo từng epoch
 (94.36 → 94.47 → 94.82 → 95.37) và `|alpha|` lớn dần 0 → 0.63, tức model **tự chọn** dùng
 attention. Đổi lại nó không mạnh bằng TinyViT vì head của Q5 bị đóng băng.
-Xem bảng "Độ robust trên nét vẽ tay" ở trên để so cả 4 model.
+Xem bảng "Độ robust trên nét vẽ tay" ở trên để so cả 5 model.
 
 Chọn để chiếu trực tiếp: hybrid an toàn hơn (sàn bảo đảm = đúng bằng Q5 cả nhóm đã tin),
 TinyViT có số đẹp hơn và kể chuyện gọn hơn ("attention tự phân loại").
