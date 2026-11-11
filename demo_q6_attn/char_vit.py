@@ -60,8 +60,8 @@ def load_data(n_train, n_test, seed=0):
             torch.tensor(te_x), torch.tensor(te_y))
 
 
-def build(n_classes):
-    model = A.TinyViT(d_model=A.D_MODEL, n_layers=1, mlp_ratio=2, pool="max",
+def build(n_classes, d_model=A.D_MODEL, pool="max", n_layers=1):
+    model = A.TinyViT(d_model=d_model, n_layers=n_layers, mlp_ratio=2, pool=pool,
                       side=A.IMG_SIDE, n_classes=n_classes)
     with torch.no_grad():
         model.pos.normal_(0, 0.02)
@@ -81,20 +81,21 @@ def accuracy(model, x, y, batch=1000):
 
 
 def train_char(n_train=30000, n_test=18800, epochs=30, batch=128, lr=1e-3,
-               augment=True, seed=0, quiet=False, save=True, ckpt=None):
+               augment=True, seed=0, quiet=False, save=True, ckpt=None,
+               d_model=A.D_MODEL, pool="max", n_layers=1):
     ckpt = ckpt or CKPT
     chars = load_chars()
-    cfg = dict(side=A.IMG_SIDE, n_classes=len(chars), d_model=A.D_MODEL, n_layers=1,
-               mlp_ratio=2, pool="max", causal=False, n_train=n_train, epochs=epochs,
+    cfg = dict(side=A.IMG_SIDE, n_classes=len(chars), d_model=d_model, n_layers=n_layers,
+               mlp_ratio=2, pool=pool, causal=False, n_train=n_train, epochs=epochs,
                augment=augment, chars=chars)
     tr_x, tr_y, te_x, te_y = load_data(n_train, n_test, seed)
-    model = build(len(chars))
+    model = build(len(chars), d_model=d_model, pool=pool, n_layers=n_layers)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     t0 = time.time()
     best, best_epoch = -1.0, 0
     if not quiet:
-        print("CharViT %dx%d token, %d lớp, %d ảnh train (%d tham số)"
-              % (A.IMG_SIDE, A.IMG_SIDE, len(chars), n_train,
+        print("CharViT %dx%d token, %d lớp, %d ảnh train | d=%d pool=%s layers=%d | %d tham số"
+              % (A.IMG_SIDE, A.IMG_SIDE, len(chars), n_train, d_model, pool, n_layers,
                  sum(p.numel() for p in model.parameters())), flush=True)
 
     for epoch in range(1, epochs + 1):
@@ -238,10 +239,14 @@ if __name__ == "__main__":
     ap.add_argument("--ve-tay", action="store_true", dest="ve_tay")
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--n-train", type=int, default=30000)
+    ap.add_argument("--d-model", type=int, default=A.D_MODEL, dest="d_model")
+    ap.add_argument("--pool", default="max", choices=("max", "mean", "meanmax"))
+    ap.add_argument("--layers", type=int, default=1)
     ap.add_argument("--out", default=None, help="duong dan weights khac char_vit.pt")
     args = ap.parse_args()
     if args.train:
-        train_char(n_train=args.n_train, epochs=args.epochs, ckpt=args.out)
+        train_char(n_train=args.n_train, epochs=args.epochs, ckpt=args.out,
+                   d_model=args.d_model, pool=args.pool, n_layers=args.layers)
     if args.ve_tay:
         measure_char_hand()
     if args.check or not (args.train or args.ve_tay):

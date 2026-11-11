@@ -34,7 +34,8 @@ Từ thư mục gốc của project, với môi trường `cs188`:
     python demo_q6_attn/attn_vit.py --train-anh  # train ban an anh goc 28x28, ~22 phút
     python demo_q6_attn/attn_vit.py --ve-tay   # đo 19 nét vẽ tay, so 5 model
     python demo_q6_attn/char_vit.py            # do CharViT + so với CNN mốc, in cặp hay nhầm
-    python demo_q6_attn/char_vit.py --train    # train 47 ký tự EMNIST, ~17 phút (CPU)
+    python demo_q6_attn/char_vit.py --ve-tay   # 11 net ve tay, so CharViT / CNN / MLP
+    python demo_q6_attn/char_vit.py --train --n-train 112800 --d-model 64   # ban dang dung, ~45 phut
     python demo_q6_attn/make_figures.py        # in PNG vào demo_q6_attn/out/
     python demo_q6_attn/hybrid_q5.py --train   # phương án Q5 quyết định
 
@@ -100,32 +101,40 @@ Vài nét trong bộ này chính chủ còn mơ hồ (chữ 2 vẽ thiếu chân
 `char_vit.py` dùng **đúng lớp `Attention` của Q6 và đúng lớp `TinyViT` ở trên**, chỉ thêm
 tham số `n_classes=47` và đổi dữ liệu sang EMNIST balanced của bạn trong nhóm
 (`enhancement/emnist/data/emnist_balanced.npz`, 112.800 ảnh train / 18.800 ảnh test).
-Cấu hình: 196 từ 2×2 cắt thẳng từ ảnh gốc, `pool="max"`, 40.000 ảnh train, 32 epoch,
-jitter — tổng cộng **15.471 tham số**.
+Cấu hình: 196 từ 2×2 cắt thẳng từ ảnh gốc, `pool="max"`, `d_model=64`, **112.800 ảnh train**
+(dùng hết file npz), 30 epoch, jitter — tổng cộng **45.231 tham số**.
+Lệnh sinh lại: `python demo_q6_attn/char_vit.py --train --n-train 112800 --epochs 30 --d-model 64`
+(khoảng 45 phút CPU thuần; lần chạy thật mất 81 phút vì máy slept ~7 giờ giữa chừng).
 
 | model | tham số | ảnh train | 18.800 ảnh test | khi bị xoay/lệch |
 |---|---|---|---|---|
-| **CharViT (Q6 attention)** | 15.471 | 40.000 | **79.06%** | 78.18% |
+| **CharViT (Q6 attention)** | 45.231 | 112.800 | **84.44%** | 84.30% |
+| CharViT bản nhỏ (d=32, 40k ảnh) | 15.471 | 40.000 | 79.06% | 78.18% |
 | CharCNN (của bạn) | 446.000 | 112.800 | 90.14% | — |
 | MLP (của bạn) | 545.000 | 112.800 | 86.82% | — |
 
-8 cặp CharViT nhầm nhiều nhất: `L→1` (210), `I→1` (173), `f→F` (165), `O→0` (130),
-`q→9` (112), `F→f` (109), `0→O` (99), `S→5` (67) — đúng những cặp bạn ấy đã liệt kê
-trong README của `enhancement/emnist/`.
+8 cặp CharViT nhầm nhiều nhất: `L→1` (148), `q→9` (143), `f→F` (136), `O→0` (122),
+`F→f` (122), `I→1` (100), `0→O` (87), `1→L` (80) — đúng những cặp bạn ấy đã liệt kê
+trong README của `enhancement/emnist/`. Lớp tệ nhất vẫn là `L` (45%) và `q` (48%).
+
+Cái được mua bằng 6 lần dữ liệu: **+5,4 điểm** (79,06 → 84,44) và độ bền — bản cũ rớt
+0,9 điểm khi test bị xoay/lệch, bản mới chỉ rớt **0,14 điểm** (84,44 → 84,30), vì nó
+thực sự nhìn đủ 112.800 nét khác nhau chứ không phải 40.000.
 
 **Nhưng trên nét vẽ bằng chuột thì khoảng cách biến mất** (`--ve-tay`, 11 ký tự dựng bằng
 bút tròn, cả ba model chạy trên cùng một ảnh):
 
 | model | 11 nét vẽ tay |
 |---|---|
-| CharViT | 8/11 |
+| **CharViT** | **9/11** |
 | CharCNN | 8/11 |
 | MLP | 8/11 |
 
-Ba model sai cùng một chỗ: `O`→`0` và `S`→`5` (cả CNN lẫn MLP), `E`→`F` (riêng CharViT).
-Nghĩa là 11 điểm accuracy chênh lệch chỉ tồn tại trên ảnh scan của EMNIST; khi vẽ thật
-thì model 15k tham số và model 446k tham số ngang nhau — giống hệt hiện tượng đã đo
-với chữ số ở mục trên.
+Cả ba cùng sai đúng 2 nét: `O`→`0` và `S`→`5` (chủ nhân bộ nét cũng mơ hồ hai ký tự này).
+Nét quyết định là `q`: CharViT đọc ra `q` với 54,0% độ tin cậy, còn CNN và MLP cùng khẳng
+định đó là `9`. Điểm `2` cũng vậy — CharViT 73,0% so với 46,3% của CNN.
+Nghĩa là 5,7 điểm accuracy chênh lệch trên ảnh scan của EMNIST **không tái hiện khi vẽ thật**:
+trên đúng loại đầu vào mà demo này sinh ra, model 45k tham số không thua model 446k tham số.
 
 ## Demo tương tác (gui.py)
 
