@@ -1,65 +1,28 @@
-"""
-Mini Vision Transformer chay tren feature map 26x26 cua Q5.
-
-Moi o 2x2 pixel cua feature map duoc coi nhu MOT TU. Attention cua Q6 quyet dinh
-khi phan lo chu so, model "nhin" vung net nao nhieu nhat.
-
-    python demo_q6_attn/attn_vit.py --train    # train (~1 phut) va luu vao demo_q6_attn/weights/
-    python demo_q6_attn/attn_vit.py            # kiem tra accuracy hien tai
-
-File nay chi DOC models.py, backend.py va demo/weights/q5_conv.pt; khong ghi ra ngoai thu muc nay.
-"""
+"""TinyViT chữ số: attention Q6 trên 196 token 2x2 của ảnh MNIST 28x28 (bản tốt nhất được giữ)."""
 import os
 import sys
-import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
+import backend
+import models
 import numpy as np
 import torch
 import torch.nn.functional as F
-from torch.nn import Linear, LayerNorm, Module, ModuleList, Parameter
-
-import backend
-import models
+from torch.nn import LayerNorm, Linear, Module, ModuleList, Parameter
 
 PATCH = 2
-SIDE = 26 // PATCH          # luoi token tren feature map 26x26 cua Q5
-IMG_SIDE = 28 // PATCH       # luoi token tren anh goc 28x28 (khong qua Q5)
-N_TOKEN = SIDE * SIDE
+SIDE = 28 // PATCH
 D_MODEL = 32
 WEIGHTS_DIR = os.path.join(HERE, "weights")
-CKPT = os.path.join(WEIGHTS_DIR, "tiny_vit.pt")
-RAW_CKPT = os.path.join(WEIGHTS_DIR, "tiny_vit_raw.pt")
+CKPT = os.path.join(WEIGHTS_DIR, "vit_digits.pt")
 
 
-def load_q5_kernel():
-    saved = torch.load(os.path.join(ROOT, "demo", "weights", "q5_conv.pt"), map_location="cpu")
-    q5 = models.DigitConvolutionalModel()
-    q5.load_state_dict(saved["state"])
-    return q5.convolution_weights.detach()
-
-
-def feature_maps(images, kernel):
-    out = np.zeros((len(images), 26, 26), dtype=np.float32)
-    with torch.no_grad():
-        for i, img in enumerate(images):
-            out[i] = convolve_one(np.asarray(img, dtype=np.float32).reshape(28, 28), kernel)
-    return out
-
-
-def convolve_one(img28, kernel):
-    """Tich chap 3x3 cua Q5 tren mot anh 28x28 -> mang 26x26."""
-    with torch.no_grad():
-        x = torch.tensor(np.asarray(img28, dtype=np.float32).reshape(28, 28))
-        return models.Convolve(x, kernel).numpy()
-
-
-def jitter(fm, deg=15.0, scale=0.15, shift=0.07):
-    """Xoay/doi ty le/dich ngau nhien ban do 2 chieu (feature map 26x26 hoac anh 28x28)."""
-    b, s = fm.shape[0], fm.shape[-1]
+def jitter(img, deg=15.0, scale=0.15, shift=0.07):
+    """Xoay/đổi tỉ lệ/dịch ngẫu nhiên từng ảnh trong batch (B, S, S) -> (B, S, S)."""
+    b, s = img.shape[0], img.shape[-1]
     a = torch.deg2rad(torch.empty(b).uniform_(-deg, deg))
     sc = 1.0 + torch.empty(b).uniform_(-scale, scale)
     theta = torch.stack([
@@ -67,56 +30,50 @@ def jitter(fm, deg=15.0, scale=0.15, shift=0.07):
         -sc * torch.sin(a), sc * torch.cos(a), torch.empty(b).uniform_(-shift, shift),
     ], dim=1).reshape(b, 2, 3)
     grid = F.affine_grid(theta, (b, 1, s, s), align_corners=False)
-    return F.grid_sample(fm[:, None], grid, align_corners=False)[:, 0]
+    return F.grid_sample(img[:, None], grid, align_corners=False)[:, 0]
 
 
 class TinyViT(Module):
-    """side = so o moi chieu cua luoi token: 13 tren feature map Q5, 14 tren anh goc."""
+    """side = số ô mỗi chiều của lưới token: ảnh 28x28 với ô 2x2 -> side = 14."""
 
-    def __init__(self, causal=False, d_model=D_MODEL, n_layers=1, mlp_ratio=2, pool="mean",
-                 side=SIDE, n_classes=10):
+    def __init__(self, d_model=D_MODEL, n_layers=1, side=SIDE, n_classes=10):
         super().__init__()
-        self.d_model, self.n_layers, self.mlp_ratio, self.pool = d_model, n_layers, mlp_ratio, pool
+        self.d_model, self.n_layers = d_model, n_layers
         self.side, self.n_token, self.n_classes = side, side * side, n_classes
         self.embed = Linear(PATCH * PATCH, d_model)
-        self.pos = Parameter(torch.zeros(self.n_token, d_model))
+        self.pos = Parameter(torch.zeros(self.n_token, d_model))  # vị trí nào, không có là mất
         self.norm1 = ModuleList([LayerNorm(d_model) for _ in range(n_layers)])
-        # self.attns[0] = lớp đầu; gui và make_figures đọc hang attention cua lop nay
+        # self.attns[0] = lớp đầu; gui và make_figures đọc matrix attention của lớp này
         self.attns = ModuleList([models.Attention(d_model, self.n_token) for _ in range(n_layers)])
         self.norm2 = ModuleList([LayerNorm(d_model) for _ in range(n_layers)])
-        self.lin1 = ModuleList([Linear(d_model, mlp_ratio * d_model) for _ in range(n_layers)])
-        self.lin2 = ModuleList([Linear(mlp_ratio * d_model, d_model) for _ in range(n_layers)])
-        # mean: trung binh token (mat vi tri); max: giu "co token nao manh khong"; meanmax: ca hai
-        self.head = Linear(d_model * (2 if pool == "meanmax" else 1), n_classes)
-        self.causal = causal
-        if not causal:
-            for att in self.attns:
-                att.mask.fill_(1.0)
+        self.lin1 = ModuleList([Linear(d_model, 2 * d_model) for _ in range(n_layers)])
+        self.lin2 = ModuleList([Linear(2 * d_model, d_model) for _ in range(n_layers)])
+        self.head = Linear(d_model, n_classes)
+        for att in self.attns:
+            att.mask.fill_(1.0)   # ảnh không có thứ tự trước/sau: cho nhìn mọi ô
 
-    def tokens(self, fm):
-        b, s, p = fm.shape[0], self.side, PATCH
-        x = fm.view(b, s, p, s, p).permute(0, 1, 3, 2, 4)
+    def tokens(self, img):
+        """(B, 2*side, 2*side) -> (B, side^2, d_model): tách từng ô 2x2 thành một từ."""
+        b, s, p = img.shape[0], self.side, PATCH
+        x = img.view(b, s, p, s, p).permute(0, 1, 3, 2, 4)   # đổi (row,khối),(col,khối) -> (row,col)
         x = x.reshape(b, self.n_token, p * p)
         return self.embed(x) + self.pos
 
-    def pooled(self, fm):
-        h = self.tokens(fm)
+    def pooled(self, img):
+        """Toàn bộ phần thân model, dừng ở vector trước head — chỗ này attention đã chạy xong."""
+        h = self.tokens(img)
         for i in range(self.n_layers):
-            h = h + self.attns[i](self.norm1[i](h))
+            h = h + self.attns[i](self.norm1[i](h))          # pre-norm + residual, như ViT gốc
             h = h + self.lin2[i](F.relu(self.lin1[i](self.norm2[i](h))))
-        if self.pool == "max":
-            return h.max(dim=1).values
-        if self.pool == "meanmax":
-            return torch.cat([h.mean(dim=1), h.max(dim=1).values], dim=1)
-        return h.mean(dim=1)
+        return h.max(dim=1).values   # max-pool: giữ token mạnh nhất, không xoá mất vị trí
 
-    def forward(self, fm):
-        return self.head(self.pooled(fm))
+    def forward(self, img):
+        return self.head(self.pooled(img))
 
 
 @torch.no_grad()
 def attention_from_layer(att, z):
-    """Ma tran attention (B, t, t) cua MOT models.Attention, tinh bang dung cong thuc no."""
+    """Ma trận attention (B, t, t) của MỘT models.Attention, tính bằng đúng công thức nó dùng."""
     t = z.shape[1]
     scores = torch.matmul(att.q_layer(z), att.k_layer(z).transpose(-1, -2))
     scores = scores / (att.layer_size ** 0.5)
@@ -125,18 +82,19 @@ def attention_from_layer(att, z):
 
 
 @torch.no_grad()
-def attention_weights(model, fm):
-    """Trong so attention (B, n_token, n_token) cua LOP dau tien."""
-    return attention_from_layer(model.attns[0], model.norm1[0](model.tokens(fm)))
+def attention_weights(model, img):
+    """Trọng số attention (B, n_token, n_token) của LỚP ĐẦU TIÊN — bản GUI vẽ."""
+    return attention_from_layer(model.attns[0], model.norm1[0](model.tokens(img)))
 
 
 def attention_received(weights, side=SIDE):
-    """(n,n) -> (side,side): vung nao duoc model nhieu su chu y nhat."""
+    """(n,n) -> (side,side): cột attention trung bình, vùng nào được model chú ý nhiều nhất."""
     return weights.mean(axis=0).reshape(side, side)
 
 
-def predict(fm_np, model):
-    x = torch.tensor(np.asarray(fm_np, dtype=np.float32)[None])
+def predict(img_np, model):
+    """Một ảnh 28x28 -> (xác suất các lớp, ma trận attention), dùng cho make_figures."""
+    x = torch.tensor(np.asarray(img_np, dtype=np.float32)[None])
     with torch.no_grad():
         probs = F.softmax(model(x), dim=1)[0].numpy()
         weights = attention_weights(model, x)[0].numpy()
@@ -144,60 +102,38 @@ def predict(fm_np, model):
 
 
 def load_model(path=CKPT, required=True):
+    """Dựng lại model đúng như lúc train, mọi thứ đọc từ file weights, không cần tham số."""
     if not os.path.exists(path):
         if required:
             raise SystemExit("Chưa có weights. Chạy:  python demo_q6_attn/attn_vit.py --train")
         return None
     saved = torch.load(path, map_location="cpu")
-    # luoi token suy ra tu so token da luu: 169 -> 13 (feature map), 196 -> 14 (anh goc)
+    # side suy từ số token đã lưu trong weights
     side = saved.get("side") or int(round(saved["state"]["pos"].shape[0] ** 0.5))
-    model = TinyViT(causal=saved.get("causal", False), d_model=saved.get("d_model", D_MODEL),
-                    n_layers=saved.get("n_layers", 1), mlp_ratio=saved.get("mlp_ratio", 2),
-                    pool=saved.get("pool", "mean"), side=side,
+    model = TinyViT(d_model=saved.get("d_model", D_MODEL),
+                    n_layers=saved.get("n_layers", 1), side=side,
                     n_classes=saved.get("n_classes", 10))
     model.load_state_dict(saved["state"])
     model.eval()
     return model
 
 
-def train_model(n_train=8000, n_test=2000, epochs=40, batch=128, causal=False,
-                d_model=D_MODEL, n_layers=1, mlp_ratio=2, pool="mean", lr=1e-3, seed=0,
-                save=True, quiet=False, wd=0.0, smoothing=0.0, cosine=False, augment=False,
-                src="fm", ckpt=None):
-    """src="fm": an feature map 26x26 cua Q5 (luoi 13x13).
-    src="image": an thang anh 28x28, khong qua Q5 (luoi 14x14)."""
-    side = SIDE if src == "fm" else IMG_SIDE
-    ckpt = ckpt or (CKPT if src == "fm" else RAW_CKPT)
-    cfg = dict(d_model=d_model, n_layers=n_layers, mlp_ratio=mlp_ratio, pool=pool,
-               lr=lr, seed=seed, side=side, src=src)
-    kernel = load_q5_kernel()
+def train_model(n_train=20000, n_test=10000, epochs=40, batch=128,
+                d_model=D_MODEL, n_layers=1, lr=1e-3, seed=0,
+                save=True, quiet=False, augment=True):
+    """Mặc định = đúng bản đã commit (20000 ảnh, 40 epoch, max-pool, jitter)."""
+    cfg = dict(d_model=d_model, n_layers=n_layers, lr=lr, seed=seed, side=SIDE)
     with np.load(backend.get_data_path("mnist.npz")) as d:
-        tr_x, tr_y = d["train_images"][:n_train], d["train_labels"][:n_train]
-        te_x, te_y = d["test_images"][:n_test], d["test_labels"][:n_test]
-
-    t0 = time.time()
-    if src == "fm":
-        if not quiet:
-            print("Dang tinh feature map 26x26 bang Convolve cua Q5 (%d anh)..."
-                  % (n_train + n_test), flush=True)
-        fm_tr = torch.tensor(feature_maps(tr_x, kernel))
-        fm_te = torch.tensor(feature_maps(te_x, kernel))
-        if not quiet:
-            print("  xong sau %.1f s" % (time.time() - t0), flush=True)
-    else:
-        fm_tr = torch.tensor(tr_x.astype(np.float32).reshape(-1, 28, 28))
-        fm_te = torch.tensor(te_x.astype(np.float32).reshape(-1, 28, 28))
-    y_tr = torch.tensor(tr_y.astype(np.int64))
-    y_te = torch.tensor(te_y.astype(np.int64))
+        x_tr = torch.tensor(d["train_images"][:n_train].astype(np.float32).reshape(-1, 28, 28))
+        x_te = torch.tensor(d["test_images"][:n_test].astype(np.float32).reshape(-1, 28, 28))
+        y_tr = torch.tensor(d["train_labels"][:n_train].astype(np.int64))
+        y_te = torch.tensor(d["test_labels"][:n_test].astype(np.int64))
 
     torch.manual_seed(seed)
-    model = TinyViT(causal=causal, d_model=d_model, n_layers=n_layers,
-                    mlp_ratio=mlp_ratio, pool=pool, side=side)
+    model = TinyViT(d_model=d_model, n_layers=n_layers, side=SIDE)
     with torch.no_grad():
-        model.pos.normal_(0, 0.02)
-    opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=wd)
-    steps = epochs * ((n_train + batch - 1) // batch)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps) if cosine else None
+        model.pos.normal_(0, 0.02)   # pos = 0 làm mọi token giống hệt nhau, phải khởi tạo lệch
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
     best, best_state, best_epoch, best_aug = -1.0, None, 0, 0.0
 
     for epoch in range(1, epochs + 1):
@@ -206,17 +142,15 @@ def train_model(n_train=8000, n_test=2000, epochs=40, batch=128, causal=False,
         for start in range(0, n_train, batch):
             idx = perm[start:start + batch]
             opt.zero_grad()
-            xb = jitter(fm_tr[idx]) if augment else fm_tr[idx]
-            loss = F.cross_entropy(model(xb), y_tr[idx], label_smoothing=smoothing)
+            xb = jitter(x_tr[idx]) if augment else x_tr[idx]
+            loss = F.cross_entropy(model(xb), y_tr[idx])
             loss.backward()
             opt.step()
-            if sched is not None:
-                sched.step()
             total += loss.item() * len(idx)
         with torch.no_grad():
-            acc = float((model(fm_te).argmax(dim=1) == y_te).float().mean())
-            # acc_aug: do khi bi xoay/lechenh -> gan voi do robust voi net ve tay
-            acc_aug = float((model(jitter(fm_te)).argmax(dim=1) == y_te).float().mean())
+            acc = float((model(x_te).argmax(dim=1) == y_te).float().mean())
+            # acc_aug: đo khi ảnh test bị xoay/lệch -> gần với độ bền trên nét vẽ tay
+            acc_aug = float((model(jitter(x_te)).argmax(dim=1) == y_te).float().mean())
         if acc > best:
             best, best_state, best_epoch = acc, {k: v.clone() for k, v in
                                                  model.state_dict().items()}, epoch
@@ -230,17 +164,16 @@ def train_model(n_train=8000, n_test=2000, epochs=40, batch=128, causal=False,
               % (best_epoch, best * 100, acc * 100, best_aug * 100))
     if save:
         os.makedirs(WEIGHTS_DIR, exist_ok=True)
-        torch.save({"state": best_state, "acc": best, "causal": causal, "n_train": n_train,
-                    "epochs": epochs, "kernel": kernel, "augment": augment,
-                    "acc_aug": best_aug, **cfg}, ckpt)
-        print("Da luu weights vao", ckpt)
+        # lưu epoch tốt nhất, không phải epoch cuối - epoch cuối thường kém hơn
+        torch.save({"state": best_state, "acc": best, "n_train": n_train,
+                    "epochs": epochs, "augment": augment, "acc_aug": best_aug, **cfg}, CKPT)
+        print("Da luu weights vao", CKPT)
     return model, best
 
 
-# --------------------------------------------------------------------------- #
-# Do do robust tren NET VE TAY (khong phai anh MNIST):  python demo_q6_attn/attn_vit.py --ve-tay
-# --------------------------------------------------------------------------- #
+# toạ độ trên canvas 280x280: L/R = mép trái/phải, T/B = đỉnh/đáy, M = giữa
 L, Rr, T, B, M = 80.0, 200.0, 45.0, 235.0, 140.0
+# mỗi nét: ("p", polyline) hoặc ("a", tâm_x, tâm_y, bán_kính_x, bán_kính_y, góc_đầu, góc_cuối)
 HAND_SHAPES = [
     (1, [("p", [(M + 15, T), (M - 5, B)])]),
     (1, [("p", [(M + 20, T), (M + 5, B)]), ("p", [(M + 20, T), (L + 10, M - 10)])]),
@@ -269,8 +202,8 @@ HAND_SHAPES = [
 
 
 def render_hand(strokes, radius=11):
-    """Ve mot chu so bang but tron tren canvas 280x280 roi chuan hoa ve 28x28 kieu MNIST."""
-    from gui import stamp, make_brush, preprocess, CANVAS_PX
+    """Vẽ một chữ số bằng bút tròn trên canvas 280x280 rồi chuẩn hoá về 28x28 kiểu MNIST."""
+    from gui import CANVAS_PX, make_brush, preprocess, stamp
     px = np.zeros((CANVAS_PX, CANVAS_PX), dtype=np.float32)
     br = make_brush(radius)
     for kind, *arg in strokes:
@@ -288,7 +221,7 @@ def render_hand(strokes, radius=11):
 
 
 def real_hand_image():
-    """Anh 28x28 lay ra tu screenshot that (out/chu1_ve_tay.png), neu co."""
+    """Ảnh 28x28 cắt ra từ screenshot thật (out/chu1_ve_tay.png), nếu có."""
     path = os.path.join(HERE, "out", "chu1_ve_tay.png")
     if not os.path.exists(path):
         return None
@@ -301,72 +234,40 @@ def real_hand_image():
 
 
 def measure_handwriting():
-    """So sanh 5 model tren cung mot bo net ve tay."""
-    import hybrid_q5 as H
-    kernel = load_q5_kernel()
-    q3 = models.DigitClassificationModel()
-    q3.load_state_dict(torch.load(os.path.join(ROOT, "demo", "weights", "q3_mlp.pt"),
-                                  map_location="cpu")["state"])
-    q5 = models.DigitConvolutionalModel()
-    q5.load_state_dict(torch.load(os.path.join(ROOT, "demo", "weights", "q5_conv.pt"),
-                                  map_location="cpu")["state"])
-    hyb, _ = H.load_model()
+    """Đo chính weights đang commit trên 19 nét vẽ tay (không train lại, không model khác)."""
     vit = load_model()
-    raw = load_model(RAW_CKPT, required=False)
-    for mm in (q3, q5):
-        mm.eval()
-
+    vit.eval()
     imgs = [render_hand(s) for _, s in HAND_SHAPES]
     disp = [str(d) for d, _ in HAND_SHAPES]
     real = real_hand_image()
     if real is not None:
         imgs.append(real)
         disp.append("1*")
-    keys = ["Q3", "Q5", "ViT", "hyb"] + (["anh"] if raw is not None else [])
-    hits = {k: 0 for k in keys}
-    print("%-5s %s" % ("thuc", " ".join("%-15s" % k for k in keys)))
+    hits = 0
+    print("%-5s %s" % ("thuc", "TinyViT"))
     for img, lab in zip(imgs, disp):
-        f1 = torch.tensor(convolve_one(img, kernel)[None])
-        i1 = torch.tensor(img.reshape(1, 784).astype(np.float32))
+        x = torch.tensor(img[None].astype(np.float32))
         with torch.no_grad():
-            outs = {"Q3": F.softmax(q3(i1), 1)[0], "Q5": F.softmax(q5(i1), 1)[0],
-                    "ViT": F.softmax(vit(f1), 1)[0], "hyb": F.softmax(hyb(f1), 1)[0]}
-            if raw is not None:
-                outs["anh"] = F.softmax(raw(torch.tensor(img[None])), 1)[0]
-        cells = []
-        for k in keys:
-            p, d = outs[k], int(outs[k].argmax())
-            ok = d == int(lab.rstrip("*"))
-            hits[k] += ok
-            cells.append("%d=%3.0f%%%s" % (d, 100 * p[d], "  ok" if ok else " SAI"))
-        print("%-5s %s" % (lab, " ".join(cells)))
+            p = F.softmax(vit(x), 1)[0]
+        d = int(p.argmax())
+        ok = d == int(lab.rstrip("*"))
+        hits += ok
+        print("%-5s %d=%3.0f%%%s" % (lab, d, 100 * p[d], "  ok" if ok else " SAI"))
     if real is not None:
         print("(1* = anh chu 1 cat ra tu screenshot that)")
-    print("\n=== Dung tren %d net ve tay ===" % len(imgs))
-    for k in keys:
-        print("  %-4s %2d/%d = %.0f%%" % (k, hits[k], len(imgs), 100 * hits[k] / len(imgs)))
+    print("\n=== Dung %d/%d net ve tay = %.0f%% ===" % (hits, len(imgs), 100 * hits / len(imgs)))
 
 
 if __name__ == "__main__":
     if "--train" in sys.argv:
-        train_model(n_train=20000, n_test=10000, epochs=40, pool="max", augment=True)
-    elif "--train-anh" in sys.argv:
-        train_model(n_train=20000, n_test=10000, epochs=40, pool="max", augment=True,
-                    src="image")
+        train_model()
     elif "--ve-tay" in sys.argv:
         measure_handwriting()
     else:
         model = load_model()
         saved = torch.load(CKPT, map_location="cpu")
-        print("TinyViT tren feature map Q5 | test acc %.2f%% (xoay/lechenh %.2f%%) | "
-              "d_model=%d, %d lop attention, pool=%s, %d anh train | %s"
-              % (saved["acc"] * 100, saved.get("acc_aug", 0.0) * 100,
-                 model.d_model, model.n_layers, model.pool, saved["n_train"],
-                 "causal (chi nhin qua khu)" if model.causal else "attention 2 chieu"))
-        if os.path.exists(RAW_CKPT):
-            raw = load_model(RAW_CKPT)
-            r = torch.load(RAW_CKPT, map_location="cpu")
-            print("TinyViT an anh goc (khong qua Q5) | test acc %.2f%% (xoay/lechenh %.2f%%) | "
-                  "luoi %dx%d = %d tu"
-                  % (r["acc"] * 100, r.get("acc_aug", 0.0) * 100, raw.side, raw.side,
-                     raw.n_token))
+        print("TinyViT tren anh 28x28 | luoi %dx%d = %d tu | test acc %.2f%% "
+              "(xoay/lechenh %.2f%%) | d_model=%d, %d lop attention, max-pool, %d anh train"
+              % (model.side, model.side, model.n_token,
+                 saved["acc"] * 100, saved.get("acc_aug", 0.0) * 100,
+                 model.d_model, model.n_layers, saved["n_train"]))

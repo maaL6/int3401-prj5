@@ -1,125 +1,160 @@
 # Demo Q6: attention nhìn vào đâu trên chữ số và ký tự
 
-Thư mục **tách rời**, chỉ ĐỌC `models.py`, `backend.py`, `data/`, `demo/weights/q5_conv.pt`
-và `enhancement/emnist/` (bản nhận dạng 47 ký tự của bạn trong nhóm).
+Thư mục **tách rời**, chỉ ĐỌC `models.py` (lớp `Attention` của Q6), `backend.py` (đường dẫn
+`mnist.npz`) và `enhancement/emnist/` (bản 47 ký tự của bạn trong nhóm).
 Không sửa và không ghi vào bất kỳ thư mục nào khác.
 
-Năm file: `attn_vit.py` (model + train, cả hai chế độ ảnh gốc/feature map), `char_vit.py`
-(cùng kiến trúc nhưng trên 47 ký tự EMNIST), `gui.py` (cửa sổ vẽ, chọn nhiệm vụ + model),
-`make_figures.py` (PNG cho slide), `hybrid_q5.py` (phương án "Q5 quyết định").
+Bốn file, hai model:
 
-## Ý tưởng
+| file | việc |
+|---|---|
+| `attn_vit.py` | TinyViT nhận dạng **chữ số** MNIST + train + đo nét vẽ tay |
+| `char_vit.py` | cùng kiến trúc, đổi head thành **47 ký tự** EMNIST |
+| `gui.py` | cửa sổ vẽ: chọn nhiệm vụ, xem attention nhìn vào đâu |
+| `make_figures.py` | in 2 PNG cho slide vào `out/` |
 
-Q5 biến ảnh 28×28 thành feature map 26×26 bằng kernel 3×3.
-Ở đây ta coi **mỗi ô 2×2 của feature map là một "từ"** → được 13×13 = 169 token.
-`Attention` của Q6 (dùng nguyên code trong `models.py`) quyết định: khi phân loại chữ số,
-model dồn sự chú ý vào vùng nét nào. Đây là bản thu nhỏ của Vision Transformer.
+Weights đã commit: `weights/vit_digits.pt` (chữ số), `weights/char_vit.pt` (ký tự).
+Mở GUI là chạy được ngay, không phải train.
 
-Cũng có bản **không qua Q5**: cắt thẳng ảnh 28×28 thành 14×14 = 196 từ 2×2
-(`--train-anh`, `weights/tiny_vit_raw.pt`). Cùng một kiến trúc, chỉ khác lưới token.
+## Ý tưởng: một kiến trúc, hai nhiệm vụ
 
-Và bản **47 ký tự** (`char_vit.py`): vẫn 196 từ 2×2 của ảnh gốc, vẫn đúng một lớp
-`Attention` của Q6, chỉ đổi head thành 47 lớp và dữ liệu thành EMNIST balanced
-(0-9, A-Z, 11 chữ thường) của bạn trong nhóm. Đây là chỗ chứng minh **Q6 không phải
-mẹo riêng cho chữ số**: cùng code, thêm chữ cái chỉ mất thêm tham số `n_classes`
-trong `TinyViT` (head + chỗ nạp weights), không phải viết model mới.
+Q6 viết lớp `Attention` cho chuỗi token. Ở đây ta biến **ảnh** thành chuỗi token:
+cắt ảnh 28×28 thành các ô 2×2 → 14×14 = **196 "từ"**, mỗi từ là 4 giá trị pixel.
+Rồi cho attention tự quyết định chữ nào là chữ nào — không qua conv, không mượn head của model nào khác.
+
+    nét chuột → pixels 280×280 → ảnh 28×28 (chuẩn MNIST hoặc EMNIST)
+    → 196 ô 2×2 → Linear(4→d) + vector vị trí → Attention (Q6) → MLP
+    → max-pool → Linear(d→số lớp) → softmax → argmax
+
+Đúng một lớp `Attention`, dùng nguyên code trong `models.py`. Chữ số và ký tự chỉ khác nhau
+ở **head** và **dữ liệu**:
+
+| | chữ số (`attn_vit.py`) | ký tự (`char_vit.py`) |
+|---|---|---|
+| dữ liệu | MNIST 28×28 | EMNIST balanced 28×28 (0-9, A-Z, 11 chữ thường) |
+| lưới token | 14×14 = 196 ô 2×2 | 14×14 = 196 ô 2×2 |
+| `d_model` | 32 | 64 |
+| head | 10 lớp | 47 lớp |
+| tham số | **14.250** | **45.231** |
+| ảnh train | 20.000 | 112.800 (hết file npz) |
+
+Thêm chữ cái **không phải viết model mới**: `char_vit.py` gọi lại đúng lớp `TinyViT` của
+`attn_vit.py`, chỉ truyền `n_classes=47`. Đó là chỗ chứng minh Q6 không phải mẹo riêng cho chữ số.
 
 ## Chạy
 
-Từ thư mục gốc của project, với môi trường `cs188`:
+Từ thư mục gốc của project, với môi trường của project (`.venv`, tạo bằng `uv sync`;
+PowerShell chưa activate thì gọi thẳng `.venv\Scripts\python.exe`):
 
     python demo_q6_attn/gui.py                 # demo tương tác, 2 nhiệm vụ 1 cửa sổ
-    python demo_q6_attn/attn_vit.py            # in accuracy của cả hai bản ViT
-    python demo_q6_attn/attn_vit.py --train    # train lại bản tren feature map, ~5 phút
-    python demo_q6_attn/attn_vit.py --train-anh  # train ban an anh goc 28x28, ~22 phút
-    python demo_q6_attn/attn_vit.py --ve-tay   # đo 19 nét vẽ tay, so 5 model
-    python demo_q6_attn/char_vit.py            # do CharViT + so với CNN mốc, in cặp hay nhầm
-    python demo_q6_attn/char_vit.py --ve-tay   # 11 net ve tay, so CharViT / CNN / MLP
-    python demo_q6_attn/char_vit.py --train --n-train 112800 --d-model 64   # ban dang dung, ~45 phut
+    python demo_q6_attn/attn_vit.py            # in accuracy + cấu hình của model chữ số
+    python demo_q6_attn/attn_vit.py --train    # train lại chữ số, ~22 phút
+    python demo_q6_attn/attn_vit.py --ve-tay   # 19 nét vẽ tay, chỉ model chữ số
+    python demo_q6_attn/char_vit.py            # đo CharViT + so CNN mốc, in cặp hay nhầm
+    python demo_q6_attn/char_vit.py --ve-tay   # 11 nét vẽ tay, so CharViT / CNN / MLP
+    python demo_q6_attn/char_vit.py --train    # train lại đúng bản đang dùng, ~45 phút
     python demo_q6_attn/make_figures.py        # in PNG vào demo_q6_attn/out/
-    python demo_q6_attn/hybrid_q5.py --train   # phương án Q5 quyết định
+
+## Luồng hoạt động của demo
+
+Một chu trình đầy đủ từ chuột đến chữ hiện trên màn hình:
+
+1. **Vẽ** — `on_press/on_drag` gọi `segment()`, in con dấu bút tròn (`stamp`) dọc nét chuột
+   vào ma trận `pixels` 280×280. Nhả chuột (`on_release`) mới chạy `predict()`.
+2. **Chuẩn hoá về 28×28** — chữ số: `preprocess()` căn **trọng tâm**, cao 20/28 px (chuẩn MNIST);
+   ký tự: `preprocess_emn()` căn **hộp bao**, cao 24/28 px (dùng nguyên
+   `enhancement/emnist/preprocess.py`). Ảnh trống thì xoá kết quả, không chạy model.
+3. **Cắt token** — `token_grid()` lấy trung bình mỗi ô 2×2 → lưới 14×14 = 196 ô.
+   Lưới này chính là bảng thứ hai trên cửa sổ: mắt thấy gì thì model ăn nấy.
+4. **Embed** — `TinyViT.tokens()`: mỗi ô 4 pixel qua `Linear(4→d)` rồi cộng vector vị trí
+   học được `pos` → `(1, 196, d)`. Không có `pos` thì các ô đổi chỗ cho nhau vẫn ra kết quả
+   như nhau, nên đây là thành phần bắt buộc của ViT.
+5. **Khối transformer** — `TinyViT.pooled()`: `h = h + Attention(LayerNorm(h))` rồi
+   `h = h + MLP(LayerNorm(h))` (pre-norm + residual). `Attention` là **nguyên lớp của Q6**
+   trong `models.py`: Q·Kᵀ/√d → softmax → nhân V, nhìn hai chiều (mask tam giác đã tắt).
+6. **Ra chữ** — `max` theo chiều 196 token (giữ token mạnh nhất) → `head` `Linear(d→số lớp)`
+   → softmax. **Argmax = chữ trên card kết quả**; 5 xác suất cao nhất vẽ thành thanh ngang.
+7. **Soi attention** — `attention_from_layer()` tính lại đúng công thức Q·Kᵀ/√d → softmax
+   như `models.Attention.forward` để lấy ma trận `(196,196)` ra ngoài mà không sửa file Q6:
+   trung bình **cột** (`attention_received`) → bảng "vùng được nhìn nhiều nhất";
+   **hàng** của ô đang chọn → bảng "ô này nhìn đi đâu". Bấm một ô trên lưới token (`on_pick`)
+   để đổi hàng; chưa bấm thì tự chọn ô đậm nhất trên nét.
+
+Đổi nhiệm vụ chỉ thay model (`vit_digits.pt` ↔ `char_vit.pt`), độ dày cọ và cách chuẩn hoá ở
+bước 2 — toàn bộ các bước còn lại dùng chung một code.
+
+## Đọc code thế nào
+
+Thứ tự nên đọc, mỗi bước một hàm:
+
+1. `attn_vit.py :: TinyViT.tokens()` — ảnh `(B,28,28)` thành `(B,196,32)`:
+   `view/permute/reshape` tách ô 2×2, `embed` là `Linear(4→32)`, cộng `pos` (vector vị trí học được).
+2. `TinyViT.pooled()` — thân model: `h = h + Attention(LayerNorm(h))` rồi `h = h + MLP(LayerNorm(h))`,
+   pre-norm + residual như ViT gốc; cuối cùng `max` theo chiều token.
+3. `models.Attention.forward()` (file của Q6, không sửa) — Q·Kᵀ/√d, mask, softmax, nhân V.
+   `TinyViT` tắt mask tam giác (`att.mask.fill_(1.0)`) vì ảnh không có thứ tự trước/sau.
+4. `attn_vit.py :: attention_from_layer()` — tính lại **đúng công thức đó** để lấy ma trận
+   `(196,196)` ra ngoài mà không phải sửa `models.py`. Hàng = ô đang hỏi, cột = ô được nhìn.
+5. `attention_received()` — trung bình cột: ô nào được cả ảnh nhìn nhiều nhất.
+6. `gui.py :: predict() → show()` — chạy đúng chuỗi trên cho nét vẽ vừa vẽ, rồi tô 4 bảng.
+7. `char_vit.py :: build()` — gọi lại `TinyViT` với `n_classes=47`; phần còn lại là nạp EMNIST
+   và đo, không có kiến trúc mới.
 
 ## Kết quả đo được
 
-Trên đủ 10000 ảnh test của MNIST:
+Trên đủ 10.000 ảnh test của MNIST, model chữ số (TinyViT, Q6 attention, ăn ảnh gốc):
 
-| model | accuracy | khi test bị xoay/lệch |
-|---|---|---|
-| Q3 MLP | 98.40% | — |
-| Q5 convolution | 94.36% | — |
-| **TinyViT (Q5 feature map + Q6 attention)** | **97.34%** | 96.07% |
-| **TinyViT (ăn ảnh gốc, bỏ Q5)** | **96.72%** | 96.12% |
-
-Cấu hình: `pool="max"`, 20000 ảnh train, 40 epoch, 1 lớp attention 32 chiều,
-augmentation `jitter()` (xoay ±15°, co giãn ±15%, lệch 7% áp lên bản đồ 2 chiều).
-
-## Case study: chữ 1 vẽ tay bị đọc thành 4
-
-Một bạn vẽ chữ 1 (nét thẳng hơi nghiêng + "cờ" chéo dài xuống tận giữa ô) thì GUI báo
-`4 (58.3%)`. Ảnh vẽ thật được cắt lại từ screenshot, lưu ở `out/chu1_ve_tay.png`, và chạy
-lại trên **cùng một ảnh** cho cả 4 model:
-
-| model | đáp án trên đúng ảnh đó (trước augmentation) |
+| phép đo | accuracy |
 |---|---|
-| Q3 MLP | 1 = 83% (đúng) |
-| Q5 convolution | **4 = 51%**, 1 = 41% (sai) |
-| TinyViT | **4 = 62%**, 1 = 29% (sai) |
-| hybrid (Q5 quyết) | 1 = 63% (đúng) |
+| ảnh test sạch | **96,72%** |
+| ảnh test bị xoay/lệch (trung bình 5 lần jitter) | **96,06%** |
+| 19 nét vẽ tay bằng bút tròn (`--ve-tay`) | **13/19 = 68%** |
 
-Kết luận: **không phải lỗi Q6** — Q5 thuần cũng sai trên đúng ảnh đó. Nguyên nhân là hình
-dạng nét, so với 10000 ảnh MNIST thì nét này gần chữ 7 (cos 0,793) và chữ 4 (cos 0,791)
-hơn gần chữ 1 (cos 0,788): MNIST không có chữ 1 nào cờ dài chéo như vậy (cờ của chữ 1
-rộng trung bình 8,6 px, nét này 11 px; chiều cao thì đã đúng chuẩn 20 px).
+Cột xoay/lệch là trung bình **5 lần** `jitter` ngẫu nhiên (mỗi lần một số khác nhau),
+rớt 0,66 điểm. Trong ckpt ghi 96,12% — đó là một lần đo lúc train, không phải trung bình.
+Cấu hình: 196 token, `d_model=32`, 1 lớp attention, max-pool,
+20.000 ảnh train, 40 epoch, `jitter()` = xoay ±15°, co giãn ±15%, dịch 7%.
 
-Cách sửa: thêm augmentation hình học (`jitter`) khi train. Sau đó TinyViT đọc ảnh này là
-**1 với 96%** và accuracy MNIST cũng tăng 96.63% → 97.34%.
+## Case study: chữ 1 vẽ tay cờ dài
 
-## Độ robust trên nét vẽ tay (không phải ảnh MNIST)
+Một bạn vẽ chữ 1 (nét thẳng hơi nghiêng + "cờ" chéo dài xuống tận giữa ô). Ảnh thật cắt lại
+từ screenshot, lưu ở `out/chu1_ve_tay.png`. Model đang commit đọc ảnh đó là **1 với 98%**.
+
+Vì sao nét này khó: so với 10.000 ảnh MNIST thì nó gần chữ 7 (cos 0,793) và chữ 4 (cos 0,791)
+hơn gần chữ 1 (cos 0,788). MNIST không có chữ 1 nào cờ dài chéo như vậy (cờ của chữ 1 rộng
+trung bình 8,6 px, nét này 11 px; chiều cao thì đã đúng chuẩn 20 px). Model không jitter
+ở epoch 5 vẫn đọc nét này thành 4 (75%); phải train đủ 40 epoch có jitter mới đọc đúng
+xem mục ablation.
+
+## Độ bền trên nét vẽ tay (không phải ảnh MNIST)
 
 `python demo_q6_attn/attn_vit.py --ve-tay` dựng 18 chữ số bằng bút tròn (như vẽ trong GUI)
-cộng với chữ 1 thật ở trên, rồi chạy cả 5 model trên cùng tập nét:
+cộng với chữ 1 thật ở trên, rồi chạy model chữ số trên từng nét: **13/19 = 68%**.
 
-| model | MNIST | 19 nét vẽ tay |
-|---|---|---|
-| Q3 MLP | 98.40% | 12/19 = 63% |
-| Q5 convolution | 94.36% | 11/19 = 58% |
-| hybrid (Q5 quyết + Q6 gợi ý) | 95.37% | 12/19 = 63% |
-| **TinyViT (Q6 tự quyết, trên feature map)** | **97.34%** | **13/19 = 68%** |
-| **TinyViT (ăn ảnh gốc, không qua Q5)** | 96.72% | **13/19 = 68%** |
+Nghĩa là khi vẽ tay, model sai khoảng 1/3 số nét — đó là khoảng cách phân phối giữa ảnh
+MNIST (nét scan, căn trọng tâm) và nét vẽ chuột, không phải attention làm model tệ đi.
+Vài nét trong bộ này chính chủ còn mơ hồ (chữ 2 vẽ thiếu chân bị đọc thành 3; chữ 4 vẽ
+kiểu kín bị đọc thành 6).
 
-Conv của Q5 **không** giúp model robust hơn với nét vẽ tay: hai bản hòa nhau 68%, và trên
-đúng chữ 1 vẽ thật thì bản ảnh gốc còn tự tin hơn (1 = 98% so với 1 = 96%). Nó chỉ giúp
-hội tụ nhanh hơn một chút và cho thêm 0,6 điểm trên MNIST sạch. Đổi lại, bản ảnh gốc có
-bản đồ attention ánh xạ **thẳng lên nét vẽ**, dễ kể chuyện hơn khi chiếu.
+## Ký tự: CharViT (47 lớp)
 
-Nghĩa là khi vẽ tay, **model nào cũng sai khoảng 1/3 số nét**, kể cả Q3 của cả nhóm —
-đó là khoảng cách phân phối giữa ảnh MNIST và nét vẽ, không phải Q6 làm model tệ đi.
-Vài nét trong bộ này chính chủ còn mơ hồ (chữ 2 vẽ thiếu chân bị cả 5 model đọc thành 3).
-
-## Ký tự: CharViT (47 lớp, vẫn không dùng Q5)
-
-`char_vit.py` dùng **đúng lớp `Attention` của Q6 và đúng lớp `TinyViT` ở trên**, chỉ thêm
-tham số `n_classes=47` và đổi dữ liệu sang EMNIST balanced của bạn trong nhóm
+`char_vit.py` dùng **đúng lớp `TinyViT` và đúng lớp `Attention` của Q6**, chỉ đổi
+`n_classes=47` và dữ liệu sang EMNIST balanced của bạn trong nhóm
 (`enhancement/emnist/data/emnist_balanced.npz`, 112.800 ảnh train / 18.800 ảnh test).
-Cấu hình: 196 từ 2×2 cắt thẳng từ ảnh gốc, `pool="max"`, `d_model=64`, **112.800 ảnh train**
-(dùng hết file npz), 30 epoch, jitter — tổng cộng **45.231 tham số**.
-Lệnh sinh lại: `python demo_q6_attn/char_vit.py --train --n-train 112800 --epochs 30 --d-model 64`
-(khoảng 45 phút CPU thuần; lần chạy thật mất 81 phút vì máy slept ~7 giờ giữa chừng).
+Cấu hình: 196 ô 2×2 cắt thẳng từ ảnh gốc, `d_model=64`, max-pool, 30 epoch, jitter.
 
 | model | tham số | ảnh train | 18.800 ảnh test | khi bị xoay/lệch |
 |---|---|---|---|---|
-| **CharViT (Q6 attention)** | 45.231 | 112.800 | **84.44%** | 84.30% |
-| CharViT bản nhỏ (d=32, 40k ảnh) | 15.471 | 40.000 | 79.06% | 78.18% |
-| CharCNN (của bạn) | 446.000 | 112.800 | 90.14% | — |
-| MLP (của bạn) | 545.000 | 112.800 | 86.82% | — |
+| **CharViT (Q6 attention)** | 45.231 | 112.800 | **84,44%** | **84,22%** |
+| CharCNN (của bạn) | 446.000 | 112.800 | 90,14% | — |
+| MLP (của bạn) | 545.000 | 112.800 | 86,82% | — |
+
+Cột xoay/lệch là trung bình 5 lần jitter: CharViT chỉ rớt **0,22 điểm**.
+`--check` chỉ chạy một lần jitter ngẫu nhiên nên số đó dao động nhẹ quanh 84,2 mỗi lần chạy.
 
 8 cặp CharViT nhầm nhiều nhất: `L→1` (148), `q→9` (143), `f→F` (136), `O→0` (122),
-`F→f` (122), `I→1` (100), `0→O` (87), `1→L` (80) — đúng những cặp bạn ấy đã liệt kê
-trong README của `enhancement/emnist/`. Lớp tệ nhất vẫn là `L` (45%) và `q` (48%).
-
-Cái được mua bằng 6 lần dữ liệu: **+5,4 điểm** (79,06 → 84,44) và độ bền — bản cũ rớt
-0,9 điểm khi test bị xoay/lệch, bản mới chỉ rớt **0,14 điểm** (84,44 → 84,30), vì nó
-thực sự nhìn đủ 112.800 nét khác nhau chứ không phải 40.000.
+`F→f` (122), `I→1` (100), `0→O` (87), `1→L` (80) — đúng những cặp bạn ấy đã liệt kê trong
+README của `enhancement/emnist/`. Lớp tệ nhất: `L` 45%, `q` 48%, `g` 50%, `f` 57%.
 
 **Nhưng trên nét vẽ bằng chuột thì khoảng cách biến mất** (`--ve-tay`, 11 ký tự dựng bằng
 bút tròn, cả ba model chạy trên cùng một ảnh):
@@ -130,82 +165,93 @@ bút tròn, cả ba model chạy trên cùng một ảnh):
 | CharCNN | 8/11 |
 | MLP | 8/11 |
 
-Cả ba cùng sai đúng 2 nét: `O`→`0` và `S`→`5` (chủ nhân bộ nét cũng mơ hồ hai ký tự này).
-Nét quyết định là `q`: CharViT đọc ra `q` với 54,0% độ tin cậy, còn CNN và MLP cùng khẳng
-định đó là `9`. Điểm `2` cũng vậy — CharViT 73,0% so với 46,3% của CNN.
+Cả ba cùng sai đúng 2 nét: `O`→`0` và `S`→`5` (bộ nét này chính chủ cũng mơ hồ hai ký tự đó).
+Nét quyết định là `q`: CharViT đọc ra `q` với 54,0%, còn CNN và MLP cùng khẳng định đó là `9`
+(51,1% và 43,3%). Với `2` thì cả ba đều đúng nhưng CharViT tự tin hơn CNN (73,0% so với 46,3%).
 Nghĩa là 5,7 điểm accuracy chênh lệch trên ảnh scan của EMNIST **không tái hiện khi vẽ thật**:
 trên đúng loại đầu vào mà demo này sinh ra, model 45k tham số không thua model 446k tham số.
 
 ## Demo tương tác (gui.py)
 
-Đầu cửa sổ có **2 hàng nút**. Hàng trên chọn nhiệm vụ, hàng dưới chọn model trong nhiệm vụ đó.
+Đầu cửa sổ có **2 nút nhiệm vụ**, mỗi nút ghi accuracy của model nó chọn:
 
-**Chữ số · MNIST** — 3 nút, mỗi nút ghi accuracy MNIST:
-
-| nút | model | lưới token | ai ra quyết định |
+| nút | model | lưới token | head |
 |---|---|---|---|
-| **Q6 ăn ảnh gốc** | TinyViT trên ảnh 28×28 | 14×14 = 196 | attention (head Q6) |
-| **Q6 tự quyết** | TinyViT trên feature map Q5 | 13×13 = 169 | attention (head Q6) |
-| **Q5 quyết, Q6 gợi ý** | hybrid, head Q5 đóng băng | 13×13 = 169 | Linear của Q5 |
+| **Chữ số · MNIST** | TinyViT (`vit_digits.pt`) | 14×14 = 196 | 10 lớp |
+| **Ký tự · EMNIST** | CharViT (`char_vit.pt`) | 14×14 = 196 | 47 lớp |
 
-**Ký tự · EMNIST** — 1 nút `Q6 attention · 47 ký tự` (CharViT, `char_vit.py`), kèm
-**CNN của bạn (mốc)** trong bảng so sánh. Đổi sang đây thì cọ vẽ tự dày lên
-(11 → 14 px) và ảnh vẽ được căn theo **hộp bao, cao 24/28 px** đúng chuẩn EMNIST —
-dùng nguyên `enhancement/emnist/preprocess.py`, không sửa file của bạn ấy.
+Đổi sang ký tự thì cọ vẽ tự dày lên (11 → 14 px) và ảnh được căn theo **hộp bao, cao 24/28 px**
+đúng chuẩn EMNIST — dùng nguyên `enhancement/emnist/preprocess.py`, không sửa file của bạn ấy.
+Chữ số thì căn **trọng tâm, cao 20/28 px** chuẩn MNIST (`gui.py :: preprocess`).
 
-Vẽ một chữ bên trái, các bảng lần lượt hiện:
+Vẽ một chữ bên trái, nhả chuột là model chạy lại, bốn bảng lần lượt hiện:
 
-- **Ảnh 28×28** sau khi căn chuẩn (MNIST hay EMNIST tùy nhiệm vụ, caption đổi theo).
-- **Bản đồ các "từ"** mà model thực sự nhìn: giá trị trung bình của mỗi khối 2×2
-  (ảnh gốc ở chế độ "ăn ảnh gốc"/"CharViT", feature map ở hai chế độ kia; riêng hybrid là feature map
-  **sau khi** đã nhân `w = 1 + α·gate`, tức đúng cái rơi vào head Q5). Ô đang chọn có viền.
+- **Ảnh 28×28** sau khi căn chuẩn.
+- **196 từ model nhìn thấy** — giá trị trung bình mỗi khối 2×2, đúng lưới token của model.
 - **Vùng được nhìn nhiều nhất** — trung bình cột của ma trận attention.
-- **Ô đang chọn nhìn vào đâu** — hàng của ma trận attention. Bấm vào một ô để đổi ô được chọn.
+- **Ô đang chọn nhìn vào đâu** — hàng của ma trận attention. Bấm vào một ô trên bảng token
+  để đổi ô được chọn; chưa bấm thì tự chọn ô đậm nhất trên nét vẽ.
 
-Card dưới cùng: dự đoán + 5 lớp điểm cao nhất của model đang chọn (47 lớp thì nhãn là ký tự,
-không phải chữ số), và bảng **"cả N model trên cùng nét vẽ"** để xem chúng có đồng ý nhau
-không (mũi tên chỉ model đang chọn).
+Card dưới cùng: dự đoán + 5 lớp điểm cao nhất (47 lớp thì nhãn là ký tự, không phải chữ số).
 
-## Những gì đã học được khi làm demo này
+## Attention thực sự làm gì (đo trên 300 ảnh test)
 
-- **Mean-pool là lỗi thiết kế, không phải lỗi train.** Bản đầu gộp 169 token bằng trung bình
-  cộng, nên "vòng khép nằm ở đâu" bị xoá mất; model chỉ đạt 91.30% và nhận diện sai chữ 9
-  vẽ tay (đọc thành 3 hoặc 8). Đổi sang `pool="max"` (giữ token mạnh nhất) lên 95.10% và
-  đúng cả 6 chữ vẽ tay.
-- **Tăng dữ liệu có hiệu quả rõ:** 8000 → 20000 ảnh, cùng kiến trúc, từ 89.10% lên 93.05%.
-- **Augmentation hình học là thuốc đúng bệnh cho nét vẽ tay**, và không làm giảm accuracy
-  MNIST: 96.63% → 97.34%. Xoay ±15° đủ để model không còn bám vào một kiểu viết duy nhất;
-  riêng ca "vẽ 1 ra 4" ở trên khỏi luôn (4 = 62% → 1 = 96%).
-- **Weight decay + label smoothing + OneCycle làm model TỆ đi** (91.30% → 75.25%) khi áp cho
-  cả LayerNorm và vector vị trí trong model một lớp. Đừng thêm "cho đủ".
+- **Nó nhìn vào nét, không nhìn đều.** Ô được nhìn nhiều nhất trong một ảnh nhận trung bình
+  **13,14%** lượng chú ý (chia đều 196 ô thì mỗi ô 0,51%), và **91%** số ảnh ô đó nằm trên
+  nét chữ. Tương quan giữa "được nhìn" và độ sáng của ô là 0,289.
+- **Ô trống vẫn có giá trị.** 78,3% số ô là nền trống, và 34,6% lượng chú ý rơi vào đó —
+  ít hơn tỉ lệ diện tích, tức model ưu tiên ô có nét nhưng vẫn hỏi ô trống. Thông tin đi về
+  là *giá trị tại ô được nhìn*, nên "ở đó trống" cũng là một câu trả lời có giá trị phân loại.
+- **Attention đổi theo nội dung, không phải thói quen vị trí cố định.** Hàng attention của
+  một ô giống hàng trung bình của chính nó ở mức cos 0,601, và top-5 ô nó nhìn chỉ trùng
+  26% với top-5 của hàng trung bình. Cùng một ô, ảnh khác nhau thì nhìn khác nhau.
+- Ma trận attention lấy ra bằng cách tính lại đúng công thức trong `models.Attention.forward`
+  (`attention_from_layer`), đối chiếu được từng số, không phải sửa file của Q6.
 - Mặc định attention nhìn hai chiều (đã tắt mask tam giác) vì ảnh không có thứ tự trước sau.
-  Train với `causal=True` trong `attn_vit.py` để so sánh: đó là khác biệt ViT vs GPT.
-- Ma trận attention lấy ra bằng cách tính lại đúng công thức trong `models.Attention.forward`,
-  đối chiếu được từng số.
-- **Attention chọn vị trí để hỏi, không chọn chỗ sáng.** Ô nó nhìn thường có giá trị 0.000;
-  thông tin đi về là *giá trị tại ô đó*, nên "ở đó trống" cũng là một câu trả lời có giá trị
-  phân loại. Đo trên 600 ảnh: pattern attention của một ô gần như không đổi (lệch 0.0099),
-  tức phần lớn là thói quen vị trí học được, phần còn lại mới theo nội dung.
-- Ảnh có một **ô "attention sink"**: một ô trống ở góc trên bên phải luôn nhận lượng chú ý
-  cao nhất dù không có nét nào (trung bình ~4,9% trên 300 ảnh test, so với mức đều 0,6%).
-  Đây là hiện tượng có thật trong Transformer, không phải lỗi vẽ. Khi đọc bản đồ attention
-  thì bỏ qua ô đó; `make_figures.py` đã chú thích sẵn trong ảnh.
 
-## Phương án "Q5 quyết định" (hybrid_q5.py)
+## Nó có đúng là ViT không (tháo từng thành phần, cùng weights)
 
-Không để TinyViT tự phân loại, mà cho attention **chỉ được chỉnh lại feature map** rồi đưa vào
-`Linear` gốc của Q5:
+Giữ nguyên weights đang commit, chỉ tháo một thành phần rồi đo lại 10.000 ảnh test
+(đo bằng script tạm thời thời điểm đó; code hiện tại chỉ giữ cấu hình tốt nhất,
+không còn các nút bật/tắt này):
 
-    feature map -> 169 token -> Attention -> tanh(gate) -> w = 1 + alpha * g -> nhân vào feature map
-    -> Linear(676-100-10) của Q5 (đóng băng) -> logits
+| tháo gì | accuracy |
+|---|---|
+| không tháo gì (bản commit) | **96,72%** |
+| xoá vector vị trí (`pos = 0`) | 20,77% |
+| bỏ attention (thành MLP thuần) | 43,72% |
+| attention đều, không học (nhìn mọi ô như nhau) | 39,28% |
+| đổi max-pool → mean-pool | 11,35% |
 
-`alpha` khởi tạo bằng 0, nên lúc bắt đầu model cho đáp án **đúng bằng Q5** (đã kiểm chứng:
-93.20% = 93.20% trên cùng tập ảnh) và attention chỉ có thể giúp thêm.
+Mọi thành phần của ViT đều đang làm việc thật: mất vị trí thì model gần như mù (20,77%),
+mất attention thì còn một nửa (43,72%), và attention **học được** hơn attention đều
+(96,72 so với 39,28). Đây là bằng chứng nó là ViT chứ không phải MLP đội lốt.
 
-Đã train và đo: hybrid đạt **95.37%** trên 10000 ảnh test, đi lên đều theo từng epoch
-(94.36 → 94.47 → 94.82 → 95.37) và `|alpha|` lớn dần 0 → 0.63, tức model **tự chọn** dùng
-attention. Đổi lại nó không mạnh bằng TinyViT vì head của Q5 bị đóng băng.
-Xem bảng "Độ robust trên nét vẽ tay" ở trên để so cả 5 model.
+## Đã thử gì (ablation, cùng 20.000 ảnh / 5 epoch để so cho công bằng)
 
-Chọn để chiếu trực tiếp: hybrid an toàn hơn (sàn bảo đảm = đúng bằng Q5 cả nhóm đã tin),
-TinyViT có số đẹp hơn và kể chuyện gọn hơn ("attention tự phân loại").
+Các cấu hình dưới đây là lịch sử thử nghiệm; nút `pool` đã xoá khỏi code, bản tốt nhất
+(max-pool + jitter) được giữ cố định.
+
+| cấu hình | MNIST sau 5 epoch | 19 nét vẽ tay | chữ 1 vẽ thật |
+|---|---|---|---|
+| mean-pool | 84,20% | — | — |
+| max-pool, có jitter | 90,51% | 9/19 | 4 = 75% (sai) |
+| max-pool, không jitter | 90,87% | 12/19 | 1 = 76% (đúng) |
+| **bản commit: max-pool + jitter, 40 epoch** | **96,72%** | **13/19** | **1 = 98%** |
+
+- **Mean-pool là lỗi thiết kế, không phải lỗi train.** Gộp 196 token bằng trung bình cộng
+  thì "vòng khép nằm ở đâu" bị xoá mất; đổi sang max-pool (giữ token mạnh nhất) được
+  **+6,3 điểm** ngay ở epoch thứ 5. Bản đang dùng là max-pool.
+- **Jitter không phải thuốc tức thì.** Ở epoch 5 nó còn làm mọi thứ tệ đi: MNIST sạch
+  90,87 → 90,51, nét vẽ tay 12/19 → 9/19, và chữ 1 vẽ thật bị đọc thành 4. Phải train đủ dài
+  thì jitter mới phát huy: bản commit 40 epoch có jitter đạt 13/19 và đọc chữ 1 thật đúng
+  với 98%. Đừng nhìn một epoch rồi kết luận augmentation vô dụng.
+
+## Ảnh cho slide
+
+`make_figures.py` in hai PNG, đọc thẳng từ weights đã commit:
+
+- `out/attention_vung.png` — 5 chữ số (0, 1, 3, 5, 8), mỗi chữ một hàng: ảnh gốc → 196 ô
+  model nhìn → 50% vùng được chú ý nhiều nhất tô lên ảnh.
+- `out/attention_mot_o.png` — một ô token cụ thể: nó ở đâu, nó nhìn đi đâu, và hàng attention
+  của nó dưới dạng bản đồ nhiệt.
