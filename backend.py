@@ -1,16 +1,13 @@
 import collections
 import os
 import time
-import os
-
-import matplotlib.pyplot as plt
-import numpy as np
-
-from torch import nn
-import torch
-from torch.utils.data import Dataset, DataLoader
 
 import losses
+import matplotlib.pyplot as plt
+import numpy as np
+import torch
+from torch import nn
+from torch.utils.data import DataLoader, Dataset
 
 use_graphics = True
 

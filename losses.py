@@ -1,4 +1,5 @@
-from torch.nn.functional import mse_loss, cross_entropy
+from torch.nn.functional import cross_entropy, mse_loss
+
 
 def regression_loss(y_pred, y):
     """

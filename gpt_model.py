@@ -16,8 +16,8 @@ https://github.com/huggingface/transformers/blob/main/src/transformers/models/gp
 
 import torch
 import torch.nn as nn
-from torch.nn import functional as F
 from models import Attention
+from torch.nn import functional as F
 
 
 class Transformer_Block(nn.Module):

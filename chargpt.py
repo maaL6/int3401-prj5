@@ -9,11 +9,9 @@ Modified version of Andrej Karpathy's "mingpt" repo found here: https://github.c
 
 
 import torch
+from gpt_model import Character_GPT
 from torch.utils.data import Dataset
 from torch.utils.data.dataloader import DataLoader
-
-from gpt_model import Character_GPT
-
 
 
 class CharDataset(Dataset):

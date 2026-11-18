@@ -14,12 +14,11 @@ import tkinter as tk
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
+import backend
+import models
 import numpy as np
 import torch
 import torch.nn.functional as F
-
-import backend
-import models
 import train
 
 backend.use_graphics = False  # tắt cửa sổ matplotlib của backend
