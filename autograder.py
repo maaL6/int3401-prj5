@@ -222,13 +222,14 @@ def main():
 # Tests begin here
 ################################################################################
 
-import numpy as np
-import matplotlib
 import contextlib
 
-from torch import nn, Tensor
-import torch
 import backend
+import matplotlib
+import numpy as np
+import torch
+from torch import Tensor, nn
+
 
 def check_dependencies():
     import matplotlib.pyplot as plt
@@ -401,9 +402,9 @@ def check_perceptron(tracker):
 
 @test('q2', points=5)
 def check_regression(tracker):
-    import train
     import losses
     import models
+    import train
     model = models.RegressionModel()
     dataset = backend.RegressionDataset(model=model)
     detected_parameters = None
@@ -460,9 +461,9 @@ def check_regression(tracker):
 
 @test('q3', points=5)
 def check_digit_classification(tracker):
-    import models
-    import train 
     import losses
+    import models
+    import train
 
     model = models.DigitClassificationModel()
     dataset = backend.DigitClassificationDataset(model)
@@ -503,9 +504,9 @@ def check_digit_classification(tracker):
 
 @test('q4', points=5)
 def check_lang_id(tracker):
+    import losses
     import models
     import train
-    import losses
     model = models.LanguageIDModel()
     dataset = backend.LanguageIDDataset(model)
 
@@ -555,9 +556,9 @@ def check_lang_id(tracker):
 
 @test('q5', points=3)
 def check_convolution(tracker):
+    import losses
     import models
     import train
-    import losses
 
     model = models.DigitConvolutionalModel()
     dataset = backend.DigitClassificationDataset2(model)
