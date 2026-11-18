@@ -1,3 +1,30 @@
 cs188/
+
+# Python
 __pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+
+# Trọng số tự train lại khi chạy demo
 demo/weights/
+
+# File phụ khi biên dịch LaTeX (giữ lại .tex và .pdf)
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.bbl
+report/*.blg
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+
+# File nén bài nộp
+INT3401_*.zip
+
+# Hệ điều hành / trình soạn thảo
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
