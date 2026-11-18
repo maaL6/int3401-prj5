@@ -19,272 +19,277 @@
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
 
-\title{Project 5 -- Machine Learning: From the Perceptron to Attention,\\
-Extended to Handwritten Character Recognition with a CNN and a Vision Transformer}
+\title{Project 5: Học máy -- từ Perceptron đến Attention}
 
-% TODO(team): fill in each member's full name and student ID.
-\author{\IEEEauthorblockN{Member 1 full name}
-\IEEEauthorblockA{\textit{Student ID:} ........}
+% TODO(nhóm): điền họ tên và mã sinh viên của từng thành viên.
+\author{\IEEEauthorblockN{Họ và tên thành viên 1}
+\IEEEauthorblockA{\textit{Mã sinh viên:} ........}
 \and
-\IEEEauthorblockN{Member 2 full name}
-\IEEEauthorblockA{\textit{Student ID:} ........}
+\IEEEauthorblockN{Họ và tên thành viên 2}
+\IEEEauthorblockA{\textit{Mã sinh viên:} ........}
 \and
-\IEEEauthorblockN{Member 3 full name}
-\IEEEauthorblockA{\textit{Student ID:} ........}
+\IEEEauthorblockN{Họ và tên thành viên 3}
+\IEEEauthorblockA{\textit{Mã sinh viên:} ........}
 \and
-\IEEEauthorblockN{Member 4 full name}
-\IEEEauthorblockA{\textit{Student ID:} ........}
+\IEEEauthorblockN{Họ và tên thành viên 4}
+\IEEEauthorblockA{\textit{Mã sinh viên:} ........}
 }
 
 \maketitle
 
+\renewcommand{\abstractname}{Tóm tắt}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\IEEEkeywordsname}{Từ khoá}
+\renewcommand{\refname}{Tài liệu tham khảo}
+
 \begin{abstract}
-This report presents our solution to Project 5 (Machine Learning) of the CS188 course, which consists of six problems: a binary perceptron, non-linear regression, handwritten digit classification, language identification with a recurrent network, convolution, and the attention mechanism. Our solution scores 25/25 on the autograder. Beyond the required part, we extend the project in two directions. First, we move from 10 digits to the 47 character classes of EMNIST Balanced and train a CNN that reaches 90.14\% test accuracy. Second, we reuse the attention layer of Question 6 unchanged to build a one-layer Vision Transformer, which reaches 96.72\% on MNIST with 14 thousand parameters and 84.44\% on EMNIST with 45 thousand parameters, and we study it with a component ablation and an analysis of where attention looks. Both extensions come with a drawing interface for testing the models on hand-drawn input. Source code: \url{https://github.com/maaL6/int3401-prj5}.
+Báo cáo trình bày lời giải của nhóm cho Project 5 (Machine Learning) của môn CS188, gồm sáu bài toán: perceptron nhị phân, hồi quy phi tuyến, phân loại chữ số viết tay, nhận dạng ngôn ngữ bằng mạng hồi quy, phép tích chập và cơ chế attention. Lời giải đạt 25/25 điểm của bộ chấm tự động. Ngoài phần bắt buộc, nhóm mở rộng theo hai hướng. Thứ nhất, nhóm chuyển bài toán từ 10 chữ số sang 47 lớp ký tự của EMNIST Balanced và huấn luyện một mạng CNN đạt 90,14\% trên tập kiểm tra. Thứ hai, nhóm dùng lại nguyên lớp attention của câu 6 để dựng một Vision Transformer một lớp, đạt 96,72\% trên MNIST với 14 nghìn tham số và 84,44\% trên EMNIST với 45 nghìn tham số, kèm thí nghiệm tháo từng thành phần và phân tích vùng ảnh mà attention chú ý. Cả hai phần mở rộng đều có giao diện vẽ tay để thử trực tiếp. Mã nguồn: \url{https://github.com/maaL6/int3401-prj5}.
 \end{abstract}
 
 \begin{IEEEkeywords}
-perceptron, neural network, RNN, convolution, attention, Vision Transformer, MNIST, EMNIST.
+perceptron, mạng nơ-ron, RNN, tích chập, attention, Vision Transformer, MNIST, EMNIST.
 \end{IEEEkeywords}
 
-% TODO(team): fill in names and student IDs; check the contribution shares and tasks
-% (the task column is currently inferred from the GitHub commit history).
+% TODO(nhóm): điền tên, mã sinh viên; kiểm tra lại tỉ lệ đóng góp và công việc
+% (cột công việc hiện được suy ra từ lịch sử commit trên GitHub).
 \begin{table}[!ht]
     \centering
     \renewcommand{\arraystretch}{1.15}
     \scriptsize
-    \caption{Division of work among team members.}
+    \caption{Bảng phân công công việc cho từng thành viên.}
     \label{tab:phancong}
     \begin{tabularx}{\columnwidth}{@{}l c c X@{}}
     \toprule
-        \textbf{Member} & \textbf{Student ID} & \textbf{Share} & \textbf{Tasks} \\
+        \textbf{Thành viên} & \textbf{MSSV} & \textbf{Đóng góp} & \textbf{Công việc} \\
     \midrule
-        Member 1 & ........ & 25\% & Q3, Q5; Q3/Q5 comparison interface; EMNIST extension (data, CharCNN, stroke preprocessing); repository management. \\
-        Member 2 & ........ & 25\% & Q6; TinyViT and CharViT; component ablation, attention analysis, attention inspection interface. \\
-        Member 3 & ........ & 25\% & Q1, Q2; environment setup (uv). \\
-        Member 4 & ........ & 25\% & Q4 (language identification with an RNN). \\
+        Thành viên 1 & ........ & 25\% & Câu 3, câu 5; giao diện so sánh Q3/Q5; mở rộng EMNIST (dữ liệu, CharCNN, tiền xử lý nét vẽ); quản lý repository. \\
+        Thành viên 2 & ........ & 25\% & Câu 6; TinyViT và CharViT; thí nghiệm tháo thành phần, phân tích attention, giao diện soi attention. \\
+        Thành viên 3 & ........ & 25\% & Câu 1, câu 2; thiết lập môi trường chạy (uv). \\
+        Thành viên 4 & ........ & 25\% & Câu 4 (nhận dạng ngôn ngữ bằng RNN). \\
     \bottomrule
     \end{tabularx}
 \end{table}
 
-\section{Introduction and Problem Description}
+\section{Giới thiệu và mô tả bài toán}
 
-Project 5 of CS188 \cite{cs188} asks students to implement a sequence of machine learning models in PyTorch \cite{pytorch}, from the simplest linear model up to the core component of the Transformer. The project provides skeleton code, data and an autograder (\texttt{autograder.py}); only three files may be edited: \texttt{models.py}, \texttt{losses.py} and \texttt{train.py}. Table~\ref{tab:debai} summarizes the six problems and the passing condition of each.
+Project 5 của môn CS188 \cite{cs188} yêu cầu tự cài đặt một chuỗi mô hình học máy bằng PyTorch \cite{pytorch}, đi từ mô hình tuyến tính đơn giản nhất đến thành phần cốt lõi của Transformer. Đề bài cung cấp sẵn khung mã, dữ liệu và bộ chấm tự động (\texttt{autograder.py}); nhóm chỉ được sửa ba tệp \texttt{models.py}, \texttt{losses.py} và \texttt{train.py}. Sáu bài toán con, cùng ngưỡng chấm của từng bài, được tóm tắt trong Bảng~\ref{tab:debai}.
 
 \begin{table}[!ht]
     \centering
     \renewcommand{\arraystretch}{1.1}
     \scriptsize
-    \caption{The six problems of Project 5 and their passing conditions.}
+    \caption{Sáu bài toán của Project 5 và điều kiện đạt điểm.}
     \label{tab:debai}
     \begin{tabularx}{\columnwidth}{@{}l X l c@{}}
     \toprule
-        \textbf{Q} & \textbf{Problem} & \textbf{Passing condition} & \textbf{Points} \\
+        \textbf{Câu} & \textbf{Bài toán} & \textbf{Điều kiện đạt} & \textbf{Điểm} \\
     \midrule
-        Q1 & Binary perceptron, labels $\pm1$ & 100\% training accuracy & 5 \\
-        Q2 & Regression of $\sin(x)$ on $[-2\pi, 2\pi]$ & MSE $\le 0.02$ & 5 \\
-        Q3 & MNIST digit classification \cite{mnist} & test $\ge 97\%$ & 5 \\
-        Q4 & Language identification of a single word (5 languages) & test $\ge 81\%$ & 5 \\
-        Q5 & Hand-written 2D convolution and a network using it & test $\ge 80\%$ & 3 \\
-        Q6 & Scaled dot-product attention & matches reference & 2 \\
+        Q1 & Perceptron nhị phân, nhãn $\pm1$ & 100\% trên tập huấn luyện & 5 \\
+        Q2 & Hồi quy $\sin(x)$ trên $[-2\pi, 2\pi]$ & MSE $\le 0{,}02$ & 5 \\
+        Q3 & Phân loại chữ số MNIST \cite{mnist} & test $\ge 97\%$ & 5 \\
+        Q4 & Nhận dạng ngôn ngữ của một từ (5 ngôn ngữ) & test $\ge 81\%$ & 5 \\
+        Q5 & Tự cài phép tích chập 2D và mạng dùng nó & test $\ge 80\%$ & 3 \\
+        Q6 & Scaled dot-product attention & đúng với đáp án & 2 \\
     \bottomrule
     \end{tabularx}
 \end{table}
 
-These six questions stop at ``implement it correctly and pass the threshold''. After finishing them, we saw two questions that the project leaves open:
+Sáu câu hỏi này dừng ở mức ``cài đúng và vượt ngưỡng''. Sau khi hoàn thành, nhóm thấy còn hai câu hỏi đề bài chưa trả lời:
 
 \begin{itemize}
-\item Q3 and Q5 only recognize 10 digits. Does the same approach still work when the number of classes grows almost fivefold and many classes look nearly identical, such as \texttt{O}/\texttt{0} or \texttt{I}/\texttt{1}/\texttt{L}?
-\item Q6 only checks the attention layer by comparing its output with reference values. Can this layer actually solve a task once it is placed in a complete model, and if so, where does it ``look''?
+\item Q3 và Q5 chỉ nhận dạng 10 chữ số. Cùng cách tiếp cận đó có còn dùng được khi số lớp tăng lên gần gấp năm và có nhiều cặp ký tự gần giống nhau như \texttt{O}/\texttt{0} hay \texttt{I}/\texttt{1}/\texttt{L} không?
+\item Q6 chỉ kiểm tra lớp attention bằng cách so số với đáp án. Lớp này có thực sự giải được một bài toán khi đặt vào một mô hình hoàn chỉnh không, và khi đó nó ``nhìn'' vào đâu?
 \end{itemize}
 
-We therefore built two extensions, kept entirely in separate folders so that no graded file is modified: (i) recognition of the 47 character classes of EMNIST Balanced \cite{emnist} with a CNN; (ii) a small Vision Transformer \cite{vit} that reuses the \texttt{Attention} class of Q6 unchanged, applied to both MNIST and EMNIST. Each extension has a drawing interface, so the models can be checked on real input rather than only on the test set.
+Từ đó nhóm thực hiện hai phần mở rộng, đặt hoàn toàn trong các thư mục riêng và không sửa tệp nào của phần chấm điểm: (i) nhận dạng 47 lớp ký tự của EMNIST Balanced \cite{emnist} bằng một mạng CNN; (ii) một Vision Transformer \cite{vit} cỡ nhỏ dùng lại nguyên lớp \texttt{Attention} của Q6, áp dụng cho cả MNIST và EMNIST. Mỗi phần có giao diện vẽ tay để kiểm tra mô hình trên đầu vào thật thay vì chỉ trên tập kiểm tra.
 
-\section{Method}
+\section{Phương pháp}
 
-\subsection{Q1 -- Binary perceptron}
-The model \cite{perceptron} keeps a weight vector $\mathbf{w}\in\mathbb{R}^{1\times d}$, computes the score $s=\mathbf{w}\cdot\mathbf{x}$ and predicts $+1$ if $s\ge 0$ and $-1$ otherwise. Training visits one sample at a time; when the prediction disagrees with the label $y$, the weights are updated by
+\subsection{Q1 -- Perceptron nhị phân}
+Mô hình \cite{perceptron} giữ một vectơ trọng số $\mathbf{w}\in\mathbb{R}^{1\times d}$, tính điểm $s=\mathbf{w}\cdot\mathbf{x}$ và dự đoán $+1$ nếu $s\ge 0$, ngược lại $-1$. Việc huấn luyện duyệt từng mẫu; khi dự đoán sai nhãn $y$ thì cập nhật
 \begin{equation}
 \mathbf{w}\leftarrow\mathbf{w}+y\,\mathbf{x},
 \end{equation}
-and this repeats until a full pass over the data makes no mistake.
+và lặp lại cho đến khi một lượt duyệt toàn bộ dữ liệu không còn mẫu nào sai.
 
-\subsection{Q2 -- Non-linear regression}
-We use a feed-forward network $1\!-\!128\!-\!128\!-\!1$ with ReLU activations on the two hidden layers and a linear output. The loss is the mean squared error $\mathcal{L}=\frac{1}{N}\sum_i(\hat{y}_i-y_i)^2$. The model is optimized with Adam \cite{adam} (learning rate $0.005$, batch size 20) and stops when the average loss of an epoch falls below $0.015$, a stricter threshold than the grading threshold of $0.02$, which leaves a safety margin.
+\subsection{Q2 -- Hồi quy phi tuyến}
+Nhóm dùng mạng truyền thẳng $1\!-\!128\!-\!128\!-\!1$ với hàm kích hoạt ReLU ở hai lớp ẩn và lớp ra tuyến tính. Hàm mất mát là sai số bình phương trung bình $\mathcal{L}=\frac{1}{N}\sum_i(\hat{y}_i-y_i)^2$. Mô hình được tối ưu bằng Adam \cite{adam} với tốc độ học $0{,}005$, batch 20, và dừng khi mất mát trung bình của một epoch nhỏ hơn $0{,}015$, tức đặt ngưỡng dừng chặt hơn ngưỡng chấm $0{,}02$ để có khoảng an toàn.
 
-\subsection{Q3 -- Digit classification}
-Each $28\times28$ image is flattened to a 784-dimensional vector and passed through a $784\!-\!500\!-\!250\!-\!10$ network with ReLU; the last layer returns logits with no activation. The loss is the cross-entropy
+\subsection{Q3 -- Phân loại chữ số}
+Ảnh $28\times28$ được duỗi thành vectơ 784 chiều và đưa qua mạng $784\!-\!500\!-\!250\!-\!10$ với ReLU; lớp cuối trả về logit, không có hàm kích hoạt. Hàm mất mát là cross-entropy
 \begin{equation}
 \mathcal{L}=-\frac{1}{N}\sum_{i=1}^{N}\sum_{c}y_{ic}\log\frac{e^{z_{ic}}}{\sum_{k}e^{z_{ik}}}.
 \end{equation}
-The model is trained for 10 epochs with Adam (learning rate $10^{-3}$, batch size 100), and the learning rate is halved every 3 epochs (StepLR) so that the last epochs converge steadily.
+Mô hình huấn luyện 10 epoch bằng Adam (tốc độ học $10^{-3}$, batch 100), tốc độ học giảm một nửa sau mỗi 3 epoch (StepLR) để các epoch cuối hội tụ ổn định.
 
-\subsection{Q4 -- Language identification}
-Each word is a variable-length sequence of 47-dimensional one-hot characters, so we use an Elman-style recurrent network \cite{elman} with hidden size $d=256$:
+\subsection{Q4 -- Nhận dạng ngôn ngữ}
+Mỗi từ là một chuỗi ký tự one-hot 47 chiều có độ dài thay đổi, nên nhóm dùng mạng hồi quy kiểu Elman \cite{elman} với trạng thái ẩn $d=256$:
 \begin{align}
 \mathbf{h}_1 &= \mathrm{ReLU}(W_x\mathbf{x}_1),\\
 \mathbf{h}_t &= \mathrm{ReLU}(W_x\mathbf{x}_t+W_h\mathbf{h}_{t-1}),\quad t>1.
 \end{align}
-The final state $\mathbf{h}_T$ goes through a linear layer that outputs the scores of the 5 languages. The same weights $W_x, W_h$ are used at every position, so the model handles words of any length. Training uses Adam (learning rate $10^{-3}$, batch size 64) for at most 30 epochs, with early stopping once validation accuracy reaches 85\%.
+Trạng thái cuối $\mathbf{h}_T$ đi qua một lớp tuyến tính để ra điểm của 5 ngôn ngữ. Cùng một bộ trọng số $W_x, W_h$ được dùng ở mọi vị trí nên mô hình xử lý được từ có độ dài bất kỳ. Huấn luyện bằng Adam (tốc độ học $10^{-3}$, batch 64), tối đa 30 epoch và dừng sớm khi độ chính xác trên tập kiểm định đạt 85\%.
 
-\subsection{Q5 -- Convolution}
-The \texttt{Convolve} function computes the unpadded 2D convolution of an image $X$ with a $k\times k$ kernel $W$:
+\subsection{Q5 -- Tích chập}
+Hàm \texttt{Convolve} tính tích chập 2D không đệm giữa ảnh $X$ và nhân $W$ cỡ $k\times k$:
 \begin{equation}
 O[y,x]=\sum_{i=0}^{k-1}\sum_{j=0}^{k-1}W[i,j]\,X[y+i,\,x+j].
 \end{equation}
-Instead of looping over every output pixel, we loop over the $k^2$ kernel entries and add a whole slice of the image each time; a $3\times3$ kernel then needs only 9 tensor operations, far fewer than a double loop over $26\times26$ positions. The $26\times26$ feature map is flattened to 676 dimensions and passed through a $676\!-\!100\!-\!10$ network, trained for 20 epochs with Adam and cross-entropy.
+Thay vì lặp qua từng điểm ảnh đầu ra, nhóm lặp qua $k^2$ phần tử của nhân và mỗi lần cộng dồn cả một lát cắt của ảnh; với nhân $3\times3$ chỉ cần 9 phép toán trên tensor, nhanh hơn nhiều so với hai vòng lặp trên $26\times26$ vị trí. Bản đồ đặc trưng $26\times26$ được duỗi thành 676 chiều rồi đưa qua mạng $676\!-\!100\!-\!10$, huấn luyện 20 epoch bằng Adam với cross-entropy.
 
 \subsection{Q6 -- Scaled dot-product attention}
-Given an input $X\in\mathbb{R}^{T\times d}$, three linear layers produce $Q$, $K$ and $V$, and the output is \cite{transformer}
+Với đầu vào $X\in\mathbb{R}^{T\times d}$, ba lớp tuyến tính sinh ra $Q$, $K$, $V$ và đầu ra là \cite{transformer}
 \begin{equation}
 \mathrm{Attention}(X)=\mathrm{softmax}\!\left(M\!\left(\frac{QK^{\top}}{\sqrt{d}}\right)\right)V,
 \label{eq:attn}
 \end{equation}
-where $M$ is the causal mask: later positions are set to $-\infty$ before the softmax, so each token can only attend to the tokens before it.
+trong đó $M$ là mặt nạ nhân quả: các vị trí phía sau được gán $-\infty$ trước softmax nên mỗi token chỉ nhìn được các token đứng trước nó.
 
-\subsection{Extension 1 -- Recognizing 47 character classes with a CNN}
-\textbf{Data.} EMNIST Balanced \cite{emnist} contains 112,800 training images and 18,800 test images of size $28\times28$, evenly split over 47 classes: 10 digits, 26 uppercase letters and 11 lowercase letters (letters whose upper- and lowercase forms are too similar, such as \texttt{c}/\texttt{C} and \texttt{o}/\texttt{O}, are merged). We wrote our own downloader and IDX reader in NumPy, rotate the images upright and cache them in an \texttt{.npz} file.
+\subsection{Mở rộng 1 -- Nhận dạng 47 lớp ký tự bằng CNN}
+\textbf{Dữ liệu.} EMNIST Balanced \cite{emnist} gồm 112.800 ảnh huấn luyện và 18.800 ảnh kiểm tra cỡ $28\times28$, chia đều cho 47 lớp: 10 chữ số, 26 chữ hoa và 11 chữ thường (các chữ có dạng hoa và thường quá giống nhau như \texttt{c}/\texttt{C}, \texttt{o}/\texttt{O} được gộp làm một). Nhóm tự viết phần tải và đọc định dạng IDX bằng NumPy, xoay ảnh về đúng chiều và lưu đệm thành tệp \texttt{.npz}.
 
-\textbf{Model.} CharCNN has 5 Conv$3\times3$--BatchNorm \cite{batchnorm}--ReLU blocks with $32, 32, 64, 64, 128$ channels, interleaved with three max-pooling layers that reduce the spatial size from $28$ to $14$, $7$ and then $3$. These are followed by Dropout \cite{dropout} with rate 0.3, a 256-unit hidden layer and a 47-unit output layer, for 446 thousand parameters in total. As a fair baseline, we also train a $784\!-\!512\!-\!256\!-\!47$ MLP in the style of Q3 (545 thousand parameters) on the same data with the same procedure.
+\textbf{Mô hình.} CharCNN gồm 5 khối Conv$3\times3$--BatchNorm \cite{batchnorm}--ReLU với số kênh $32, 32, 64, 64, 128$, xen kẽ ba lớp max-pooling đưa kích thước từ $28$ xuống $14$, $7$ rồi $3$; tiếp theo là Dropout \cite{dropout} 0,3, một lớp ẩn 256 nút và lớp ra 47 nút, tổng cộng 446 nghìn tham số. Để có mốc so sánh công bằng, nhóm huấn luyện thêm một MLP $784\!-\!512\!-\!256\!-\!47$ theo đúng kiểu Q3 (545 nghìn tham số) trên cùng dữ liệu và cùng quy trình.
 
-\textbf{Training.} Both models are trained for 30 epochs with AdamW \cite{adamw} (weight decay $5\times10^{-4}$), a OneCycle learning-rate schedule \cite{onecycle} peaking at $3\times10^{-3}$, batch size 256 and label smoothing 0.1. Each batch is augmented with a random affine transform: rotation of $\pm12^\circ$, scaling of $\pm15\%$, and slight shear and translation.
+\textbf{Huấn luyện.} Cả hai mô hình chạy 30 epoch với AdamW \cite{adamw} (suy giảm trọng số $5\times10^{-4}$), lịch tốc độ học OneCycle \cite{onecycle} đỉnh $3\times10^{-3}$, batch 256 và làm trơn nhãn 0,1. Mỗi batch được tăng cường bằng một phép biến đổi affine ngẫu nhiên: xoay $\pm12^\circ$, co giãn $\pm15\%$, nghiêng và tịnh tiến nhẹ.
 
-\textbf{Stroke preprocessing.} To make the model usable on mouse-drawn strokes, the $280\times280$ canvas is cropped to the bounding box of the stroke, resized so that its longer side is 24 pixels, and centered in a $28\times28$ image, following the EMNIST convention.
+\textbf{Tiền xử lý nét vẽ.} Để mô hình dùng được trên nét vẽ chuột, khung vẽ $280\times280$ được cắt theo hộp bao của nét, co về cạnh lớn nhất 24 điểm ảnh và căn giữa trong ảnh $28\times28$, đúng quy ước của EMNIST.
 
-\subsection{Extension 2 -- A Vision Transformer built on the Q6 attention layer}
-Q6 implements attention for a sequence of tokens. To apply it to images, we follow the idea of ViT \cite{vit}: the $28\times28$ image is cut into a $14\times14$ grid of $2\times2$-pixel patches, giving 196 tokens of dimension 4. The TinyViT model has the following steps.
+\subsection{Mở rộng 2 -- Vision Transformer từ lớp attention của Q6}
+Q6 viết attention cho chuỗi token. Để dùng nó cho ảnh, nhóm làm theo ý tưởng của ViT \cite{vit}: cắt ảnh $28\times28$ thành lưới $14\times14$ ô, mỗi ô $2\times2$ điểm ảnh, tức 196 token 4 chiều. Mô hình TinyViT gồm các bước sau.
 \begin{enumerate}
-\item \textbf{Embedding:} $\mathbf{h}_i=W_e\mathbf{p}_i+\mathbf{e}_i$, where $\mathbf{p}_i$ holds the 4 pixels of patch $i$ and $\mathbf{e}_i$ is a learned position vector.
-\item \textbf{One Transformer block} in pre-norm form with residual connections:
+\item \textbf{Nhúng:} $\mathbf{h}_i=W_e\mathbf{p}_i+\mathbf{e}_i$, với $\mathbf{p}_i$ là 4 điểm ảnh của ô thứ $i$ và $\mathbf{e}_i$ là vectơ vị trí học được.
+\item \textbf{Một khối Transformer} dạng pre-norm có kết nối tắt:
 \begin{align}
 H' &= H+\mathrm{Attention}(\mathrm{LN}(H)),\\
 H'' &= H'+\mathrm{MLP}(\mathrm{LN}(H')),
 \end{align}
-where $\mathrm{Attention}$ is the unmodified Q6 class from \texttt{models.py}. Since an image has no before/after order, the mask $M$ in \eqref{eq:attn} is set to all ones so that every patch can attend to every other patch.
-\item \textbf{Pooling and classification:} a max over the 196 tokens, followed by a linear layer that outputs the class scores.
+trong đó $\mathrm{Attention}$ là nguyên lớp của Q6 trong \texttt{models.py}. Vì ảnh không có thứ tự trước sau, mặt nạ $M$ trong \eqref{eq:attn} được đặt toàn 1 để mọi ô nhìn được nhau.
+\item \textbf{Gộp và phân loại:} lấy max theo 196 token rồi qua một lớp tuyến tính ra số lớp.
 \end{enumerate}
 
-The digit model (TinyViT) uses $d=32$ and has 14,250 parameters. It is trained for 40 epochs on 20,000 MNIST images with Adam (learning rate $10^{-3}$, batch size 128), with augmentation by rotation of $\pm15^\circ$, scaling of $\pm15\%$ and translation of 7\%. The character model (CharViT) reuses exactly the same model class, changing only $d=64$ and the output layer to 47 units (45,231 parameters), and is trained for 30 epochs on all 112,800 EMNIST images. Adding letters required no new architecture.
+Bản cho chữ số (TinyViT) dùng $d=32$ và có 14.250 tham số, huấn luyện 40 epoch trên 20.000 ảnh MNIST bằng Adam (tốc độ học $10^{-3}$, batch 128), có tăng cường xoay $\pm15^\circ$, co giãn $\pm15\%$ và dịch 7\%. Bản cho ký tự (CharViT) dùng lại đúng lớp mô hình đó, chỉ đổi $d=64$ và lớp ra 47 nút (45.231 tham số), huấn luyện 30 epoch trên toàn bộ 112.800 ảnh EMNIST. Việc thêm chữ cái không cần viết kiến trúc mới.
 
-To inspect attention without editing the Q6 file, we recompute the weight matrix $A=\mathrm{softmax}(QK^\top/\sqrt{d})\in\mathbb{R}^{196\times196}$ from the model's own $Q$ and $K$ layers. Row $i$ of $A$ shows where patch $i$ looks; the column average shows which patches the whole image looks at most.
+Để quan sát attention mà không sửa tệp của Q6, nhóm tính lại ma trận trọng số $A=\mathrm{softmax}(QK^\top/\sqrt{d})\in\mathbb{R}^{196\times196}$ từ chính các lớp $Q$, $K$ của mô hình. Hàng $i$ của $A$ cho biết ô $i$ nhìn vào đâu; trung bình theo cột cho biết ô nào được cả ảnh nhìn nhiều nhất.
 
-\section{Experiments and Results}
+\section{Thực nghiệm và kết quả}
 
-\subsection{Required part: Q1--Q6}
-Table~\ref{tab:autograder} shows the result of one run of \texttt{python autograder.py} on the final code. All six questions pass, for a total of 25/25 points. Q3 clears its threshold by 1.36 percentage points and Q4 by 4 points, so the outcome depends little on random initialization. Q5 reaches 100\% because the autograder uses a simplified subset of MNIST.
+\subsection{Phần bắt buộc: Q1--Q6}
+Bảng~\ref{tab:autograder} là kết quả một lần chạy \texttt{python autograder.py} trên mã nguồn cuối cùng. Cả sáu câu đều vượt ngưỡng, tổng 25/25 điểm. Q3 vượt ngưỡng 1,36 điểm phần trăm và Q4 vượt 4 điểm, nên kết quả ít phụ thuộc vào khởi tạo ngẫu nhiên. Q5 đạt 100\% vì bộ chấm dùng một tập con MNIST đã đơn giản hoá.
 
 \begin{table}[!ht]
     \centering
     \renewcommand{\arraystretch}{1.1}
     \scriptsize
-    \caption{Autograder results on the required part.}
+    \caption{Kết quả bộ chấm tự động trên phần bắt buộc.}
     \label{tab:autograder}
     \begin{tabular}{@{}llllc@{}}
     \toprule
-        \textbf{Q} & \textbf{Model} & \textbf{Threshold} & \textbf{Result} & \textbf{Points} \\
+        \textbf{Câu} & \textbf{Mô hình} & \textbf{Ngưỡng} & \textbf{Kết quả} & \textbf{Điểm} \\
     \midrule
-        Q1 & Perceptron & 100\% training & passed & 5/5 \\
-        Q2 & MLP 1--128--128--1 & MSE $\le$ 0.02 & 0.0101 & 5/5 \\
-        Q3 & MLP 784--500--250--10 & test $\ge$ 97\% & 98.36\% & 5/5 \\
-        Q4 & RNN, $d=256$ & test $\ge$ 81\% & 85.00\% & 5/5 \\
+        Q1 & Perceptron & 100\% huấn luyện & đạt & 5/5 \\
+        Q2 & MLP 1--128--128--1 & MSE $\le$ 0,02 & 0,0101 & 5/5 \\
+        Q3 & MLP 784--500--250--10 & test $\ge$ 97\% & 98,36\% & 5/5 \\
+        Q4 & RNN, $d=256$ & test $\ge$ 81\% & 85,00\% & 5/5 \\
         Q5 & Conv $3\times3$ + MLP & test $\ge$ 80\% & 100\% & 3/3 \\
-        Q6 & Attention & matches reference & passed & 2/2 \\
+        Q6 & Attention & khớp đáp án & đạt & 2/2 \\
     \midrule
-        \multicolumn{4}{@{}l}{\textbf{Total}} & \textbf{25/25} \\
+        \multicolumn{4}{@{}l}{\textbf{Tổng}} & \textbf{25/25} \\
     \bottomrule
     \end{tabular}
 \end{table}
 
-We also wrote an interface (\texttt{demo/demo.py}) in which the user draws a digit and sees the predictions of the MLP (Q3) and the convolutional network (Q5) side by side, together with the learned $3\times3$ kernel and the resulting feature map.
+Nhóm cũng viết một giao diện (\texttt{demo/demo.py}) cho phép vẽ một chữ số và xem song song dự đoán của MLP (Q3) và mạng tích chập (Q5), kèm nhân $3\times3$ đã học và bản đồ đặc trưng tương ứng.
 
-\subsection{Extension 1: 47 character classes}
-Table~\ref{tab:emnist} compares three models on the same 18,800 test images of EMNIST Balanced. CharCNN reaches 90.14\%, which is 3.32 points above the Q3-style MLP despite having fewer parameters. The Q3 approach therefore still works at 47 classes, but doing better requires convolutional structure rather than more parameters.
+\subsection{Mở rộng 1: 47 lớp ký tự}
+Bảng~\ref{tab:emnist} so sánh ba mô hình trên cùng 18.800 ảnh kiểm tra của EMNIST Balanced. CharCNN đạt 90,14\%, cao hơn 3,32 điểm so với MLP kiểu Q3 dù ít tham số hơn. Như vậy cách làm của Q3 vẫn dùng được khi tăng lên 47 lớp, nhưng muốn tốt hơn thì cần cấu trúc tích chập chứ không phải thêm tham số.
 
 \begin{table}[!ht]
     \centering
     \renewcommand{\arraystretch}{1.1}
     \scriptsize
-    \caption{Results on EMNIST Balanced (47 classes, 18,800 test images).}
+    \caption{Kết quả trên EMNIST Balanced (47 lớp, 18.800 ảnh kiểm tra).}
     \label{tab:emnist}
     \begin{tabular}{@{}lrcc@{}}
     \toprule
-        \textbf{Model} & \textbf{Parameters} & \textbf{Test} & \textbf{Hand-drawn} \\
+        \textbf{Mô hình} & \textbf{Tham số} & \textbf{Test} & \textbf{Nét vẽ tay} \\
     \midrule
-        CharCNN (5 conv layers) & 446,415 & \textbf{90.14\%} & 8/11 \\
-        Q3-style MLP & 545,327 & 86.82\% & 8/11 \\
-        CharViT (Q6 attention) & 45,231 & 84.44\% & \textbf{9/11} \\
+        CharCNN (5 lớp conv) & 446.415 & \textbf{90,14\%} & 8/11 \\
+        MLP kiểu Q3 & 545.327 & 86,82\% & 8/11 \\
+        CharViT (attention Q6) & 45.231 & 84,44\% & \textbf{9/11} \\
     \bottomrule
     \end{tabular}
 \end{table}
 
-\textbf{Error analysis.} The pairs CharCNN confuses most often are \texttt{O}$\to$\texttt{0} (222 times), \texttt{L}$\to$\texttt{1} (143), \texttt{F}$\to$\texttt{f} (138), \texttt{I}$\to$\texttt{1} (137) and \texttt{q}$\to$\texttt{9} (102). CharViT confuses the same group of pairs (\texttt{L}$\to$\texttt{1} 148 times, \texttt{q}$\to$\texttt{9} 143, \texttt{f}$\to$\texttt{F} 136, \texttt{O}$\to$\texttt{0} 122). Two very different architectures failing in the same places suggests that the remaining error comes mostly from the data itself: out of context, these characters are hard for a human reader to tell apart as well. For this reason the demo interface shows the five most probable classes instead of only one.
+\textbf{Phân tích lỗi.} Các cặp CharCNN nhầm nhiều nhất là \texttt{O}$\to$\texttt{0} (222 lần), \texttt{L}$\to$\texttt{1} (143), \texttt{F}$\to$\texttt{f} (138), \texttt{I}$\to$\texttt{1} (137) và \texttt{q}$\to$\texttt{9} (102). CharViT nhầm đúng nhóm cặp này (\texttt{L}$\to$\texttt{1} 148 lần, \texttt{q}$\to$\texttt{9} 143, \texttt{f}$\to$\texttt{F} 136, \texttt{O}$\to$\texttt{0} 122). Hai kiến trúc khác hẳn nhau cùng sai ở một chỗ cho thấy phần lỗi còn lại chủ yếu đến từ bản thân dữ liệu: khi tách khỏi ngữ cảnh, những ký tự này người đọc cũng khó phân biệt. Vì vậy giao diện demo hiển thị 5 lớp có xác suất cao nhất thay vì chỉ một.
 
-\textbf{On hand-drawn strokes.} We generated 11 characters with a round brush, exactly as the interface produces images, and gave the same images to all three models (last column of Table~\ref{tab:emnist}). The 5.7-point gap between CharCNN and CharViT on the test set disappears: CharViT gets 9/11 and the other two models 8/11. All three make the same two mistakes, \texttt{O}$\to$\texttt{0} and \texttt{S}$\to$\texttt{5}; the difference is the letter \texttt{q}, which CharViT reads correctly while the CNN and the MLP read it as \texttt{9}. This test set is too small to conclude that CharViT is better, but it does show that accuracy on scanned images does not carry over intact to mouse-drawn strokes.
+\textbf{Trên nét vẽ tay.} Nhóm dựng 11 ký tự bằng nét bút tròn giống hệt cách giao diện sinh ảnh, rồi cho cả ba mô hình đọc cùng một ảnh (cột cuối Bảng~\ref{tab:emnist}). Khoảng cách 5,7 điểm giữa CharCNN và CharViT trên tập kiểm tra không còn: CharViT đúng 9/11, hai mô hình còn lại 8/11. Cả ba cùng sai \texttt{O}$\to$\texttt{0} và \texttt{S}$\to$\texttt{5}; khác biệt nằm ở chữ \texttt{q}, CharViT đọc đúng còn CNN và MLP đọc thành \texttt{9}. Bộ thử này quá nhỏ để kết luận CharViT tốt hơn, nhưng đủ để thấy độ chính xác trên ảnh quét không chuyển nguyên vẹn sang nét vẽ chuột.
 
-\subsection{Extension 2: the Q6 attention layer inside a ViT}
-\textbf{Accuracy.} On the 10,000 MNIST test images, TinyViT reaches 96.72\% with only 14,250 parameters and a single attention layer; the Q3 MLP reaches 98.36\% but uses about 520 thousand parameters. When the test images are randomly rotated and shifted (average of 5 runs), accuracy is 96.06\%, a drop of 0.66 points. On EMNIST, CharViT reaches 84.44\% and loses only 0.22 points under rotation and shift.
+\subsection{Mở rộng 2: attention của Q6 trong một ViT}
+\textbf{Độ chính xác.} Trên 10.000 ảnh kiểm tra của MNIST, TinyViT đạt 96,72\% chỉ với 14.250 tham số và một lớp attention; MLP của Q3 đạt 98,36\% nhưng dùng khoảng 520 nghìn tham số. Khi ảnh kiểm tra bị xoay và dịch ngẫu nhiên (trung bình 5 lần), độ chính xác còn 96,06\%, giảm 0,66 điểm. Trên EMNIST, CharViT đạt 84,44\% và chỉ giảm 0,22 điểm khi bị xoay, dịch.
 
-\textbf{Component ablation.} To check whether the model really relies on attention, we keep the trained weights fixed, disable one component at a time and measure again (Table~\ref{tab:ablation}). Removing the position vectors drops accuracy to 20.77\%, because the patches can then be permuted without changing the output. Removing attention leaves 43.72\%, and replacing the learned attention with uniform attention leaves 39.28\%. This last result matters most: the model does not just need ``some mixing'' between patches, it needs the specific weights that the Q6 layer has learned.
+\textbf{Tháo từng thành phần.} Để kiểm tra mô hình có thực sự dựa vào attention hay không, nhóm giữ nguyên trọng số đã huấn luyện, mỗi lần vô hiệu hoá một thành phần rồi đo lại (Bảng~\ref{tab:ablation}). Xoá vectơ vị trí làm độ chính xác rơi xuống 20,77\%, vì khi đó các ô đổi chỗ cho nhau vẫn cho cùng kết quả. Bỏ attention còn 43,72\%, và thay attention đã học bằng attention chia đều còn 39,28\%. Kết quả cuối này quan trọng nhất: mô hình không chỉ cần ``một phép trộn nào đó'' giữa các ô, mà cần đúng các trọng số mà lớp Q6 học được.
 
 \begin{table}[!ht]
     \centering
     \renewcommand{\arraystretch}{1.1}
     \scriptsize
-    \caption{Removing one component of TinyViT at a time, weights unchanged (MNIST, 10,000 test images).}
+    \caption{Tháo từng thành phần của TinyViT, giữ nguyên trọng số (MNIST, 10.000 ảnh kiểm tra).}
     \label{tab:ablation}
     \begin{tabular}{@{}lc@{}}
     \toprule
-        \textbf{Configuration} & \textbf{Test} \\
+        \textbf{Cấu hình} & \textbf{Test} \\
     \midrule
-        Full model & \textbf{96.72\%} \\
-        Position vectors removed ($\mathbf{e}_i=0$) & 20.77\% \\
-        Attention layer removed & 43.72\% \\
-        Uniform, unlearned attention & 39.28\% \\
-        Max-pool replaced by mean-pool & 11.35\% \\
+        Mô hình đầy đủ & \textbf{96,72\%} \\
+        Xoá vectơ vị trí ($\mathbf{e}_i=0$) & 20,77\% \\
+        Bỏ lớp attention & 43,72\% \\
+        Attention chia đều, không học & 39,28\% \\
+        Đổi max-pool thành mean-pool & 11,35\% \\
     \bottomrule
     \end{tabular}
 \end{table}
 
-\textbf{Design choices.} Table~\ref{tab:design} records the configurations we tried, each retrained from scratch on the same 20,000 images for 5 epochs. Pooling tokens by averaging loses the information of ``where the stroke is''; switching to max-pooling gains 6.3 points. Data augmentation does not pay off immediately: after 5 epochs it makes results slightly worse on both clean images and hand-drawn strokes, and it only helps once training runs for the full 40 epochs (13/19 hand-drawn digits read correctly).
+\textbf{Lựa chọn thiết kế.} Bảng~\ref{tab:design} ghi lại các cấu hình đã thử, mỗi cấu hình huấn luyện lại từ đầu với cùng 20.000 ảnh và 5 epoch. Gộp token bằng trung bình làm mất thông tin ``nét nằm ở đâu''; đổi sang max-pool tăng 6,3 điểm. Tăng cường dữ liệu thì không có lợi ngay: sau 5 epoch nó làm kết quả kém đi một chút trên cả ảnh sạch lẫn nét vẽ tay, và chỉ phát huy khi huấn luyện đủ 40 epoch (13/19 nét vẽ tay đọc đúng).
 
 \begin{table}[!ht]
     \centering
     \renewcommand{\arraystretch}{1.1}
     \scriptsize
-    \caption{TinyViT configurations tried (20,000 training images).}
+    \caption{Các cấu hình TinyViT đã thử (20.000 ảnh huấn luyện).}
     \label{tab:design}
     \begin{tabular}{@{}lcc@{}}
     \toprule
-        \textbf{Configuration} & \textbf{MNIST test} & \textbf{Hand-drawn} \\
+        \textbf{Cấu hình} & \textbf{MNIST test} & \textbf{Nét vẽ tay} \\
     \midrule
-        Mean-pool, 5 epochs & 84.20\% & -- \\
-        Max-pool, no augmentation, 5 epochs & 90.87\% & 12/19 \\
-        Max-pool, augmentation, 5 epochs & 90.51\% & 9/19 \\
-        Max-pool, augmentation, 40 epochs & \textbf{96.72\%} & \textbf{13/19} \\
+        Mean-pool, 5 epoch & 84,20\% & -- \\
+        Max-pool, không tăng cường, 5 epoch & 90,87\% & 12/19 \\
+        Max-pool, có tăng cường, 5 epoch & 90,51\% & 9/19 \\
+        Max-pool, có tăng cường, 40 epoch & \textbf{96,72\%} & \textbf{13/19} \\
     \bottomrule
     \end{tabular}
 \end{table}
 
-\textbf{Where attention looks.} Fig.~\ref{fig:vung} overlays the most attended patches on five digits: the attended region follows the stroke and the background right next to it, and is not spread evenly. Measured on 300 test images, the most attended patch of each image receives 13.14\% of the total attention on average (a uniform split would give each patch 0.51\%), and in 91\% of the images that patch lies on the stroke. Empty background patches cover 78.3\% of the area but receive only 34.6\% of the attention. Attention also changes with the content of the image rather than being fixed by position: for a given patch, the 5 patches it attends to most in a specific image overlap only 26\% with its top 5 averaged over images. Fig.~\ref{fig:moto} shows one row of the attention matrix: an empty background patch at the right edge of the image puts 21\% of its attention on a patch on the lower loop of the digit 8, and spreads the rest along the stroke.
+\textbf{Attention nhìn vào đâu.} Hình~\ref{fig:vung} tô các ô được chú ý nhiều nhất lên năm chữ số: vùng chú ý bám theo nét chữ và phần nền sát nét, không trải đều. Đo trên 300 ảnh kiểm tra, ô được nhìn nhiều nhất trong mỗi ảnh nhận trung bình 13,14\% tổng lượng chú ý (nếu chia đều thì mỗi ô chỉ 0,51\%), và ở 91\% số ảnh ô đó nằm trên nét chữ. Các ô nền trống chiếm 78,3\% diện tích nhưng chỉ nhận 34,6\% lượng chú ý. Attention cũng thay đổi theo nội dung ảnh chứ không cố định theo vị trí: với cùng một ô, 5 ô mà nó nhìn nhiều nhất trong một ảnh cụ thể chỉ trùng 26\% với 5 ô nhìn nhiều nhất tính trung bình trên các ảnh. Hình~\ref{fig:moto} minh hoạ một hàng của ma trận attention: một ô nền trống ở mép phải ảnh dồn 21\% chú ý vào một ô nằm trên vòng dưới của chữ số 8, phần còn lại rải dọc theo nét chữ.
 
 \begin{figure}[!t]
 \centerline{\includegraphics[width=0.88\columnwidth]{attention_vung.png}}
-\caption{TinyViT on five MNIST digits. Left to right: the original image, the 196 $2\times2$ tokens the model receives, and the 50\% most attended region (darker means more attention).}
+\caption{TinyViT trên năm chữ số MNIST. Từ trái sang: ảnh gốc, 196 token $2\times2$ mà mô hình nhận, và 50\% vùng được attention chú ý nhiều nhất (màu càng đậm càng được nhìn nhiều).}
 \label{fig:vung}
 \end{figure}
 
 \begin{figure}[!t]
 \centerline{\includegraphics[width=\columnwidth]{attention_mot_o.png}}
-\caption{One row of the attention matrix. Left: the query patch $Q$ (cyan box, on empty background) and the patch it attends to most (red box, on the stroke of the digit 8). Middle and right: the attention of patch $Q$ over the 196 patches, concentrated on patches that contain the stroke.}
+\caption{Một hàng của ma trận attention. Trái: ô đang xét $Q$ (khung xanh lơ, nằm trên nền trống) và ô nó nhìn nhiều nhất (khung đỏ, trên nét chữ số 8). Giữa và phải: phân bố chú ý của ô $Q$ trên 196 ô, tập trung vào các ô có nét.}
 \label{fig:moto}
 \end{figure}
 
-\subsection{Discussion and limitations}
-On EMNIST, the ordering CharCNN $>$ MLP $>$ CharViT agrees with the observation in \cite{vit}: convolution has locality and translation invariance built in, whereas a Transformer has to learn these properties from data. CharViT has a single attention layer and about 10 times fewer parameters than CharCNN, so we do not treat this as a like-for-like comparison of the two architecture families; the purpose of this part is to verify that the Q6 attention layer works correctly inside a complete model.
+\subsection{Thảo luận và hạn chế}
+Trên EMNIST, thứ tự CharCNN $>$ MLP $>$ CharViT phù hợp với nhận xét trong \cite{vit}: tích chập mang sẵn giả định về tính cục bộ và bất biến tịnh tiến, còn Transformer phải tự học các tính chất đó từ dữ liệu. CharViT chỉ có một lớp attention và ít tham số hơn CharCNN khoảng 10 lần, nên nhóm không coi đây là so sánh ngang hàng giữa hai họ kiến trúc; mục tiêu của phần này là kiểm chứng lớp attention của Q6 hoạt động đúng trong một mô hình hoàn chỉnh.
 
-The extensions have the following limitations. The models read one character at a time and cannot segment the characters of a line. The hand-drawn sets (19 digits, 11 characters) are generated programmatically and are small, so the numbers on them are only indicative. The extension models were selected by test accuracy without a separate validation split, so their reported accuracies may be slightly optimistic. Finally, we did not do Question 7 (character-GPT), which is optional and carries no points.
+Phần mở rộng còn các hạn chế sau. Mỗi lần mô hình chỉ nhận một ký tự, chưa tách được chữ trong một dòng. Các bộ nét vẽ tay (19 chữ số, 11 ký tự) được dựng bằng chương trình và có kích thước nhỏ, nên con số trên đó chỉ mang tính tham khảo. Các mô hình mở rộng được chọn theo độ chính xác trên tập kiểm tra mà không tách riêng tập kiểm định, nên các con số này có thể hơi lạc quan. Cuối cùng, nhóm chưa làm câu 7 (character-GPT) vì đây là phần tuỳ chọn không tính điểm.
 
-\section{Conclusion}
-We completed the six problems of Project 5 with 25/25 points on the autograder. The two extensions answer the two questions raised in the introduction. The approach of Q3 and Q5 extends to 47 character classes: the CNN reaches 90.14\%, and the remaining errors concentrate on character pairs that are inherently ambiguous. The Q6 attention layer, placed in a one-layer ViT, is enough to reach 96.72\% on MNIST; the ablation shows that this accuracy depends directly on the learned attention weights and on the position vectors. Future work includes adding attention layers to CharViT, using a separate validation split, and collecting real hand-drawn strokes for evaluation.
+\section{Kết luận}
+Nhóm đã hoàn thành sáu bài toán của Project 5 với 25/25 điểm của bộ chấm tự động. Hai phần mở rộng trả lời hai câu hỏi đặt ra ở phần giới thiệu. Cách tiếp cận của Q3 và Q5 mở rộng được sang 47 lớp ký tự: mạng CNN đạt 90,14\%, và phần lỗi còn lại tập trung ở các cặp ký tự vốn mơ hồ. Lớp attention của Q6, khi đặt vào một ViT một lớp, đủ để đạt 96,72\% trên MNIST; thí nghiệm tháo thành phần cho thấy độ chính xác đó phụ thuộc trực tiếp vào các trọng số attention đã học và vào vectơ vị trí. Hướng phát triển tiếp theo là tăng số lớp attention cho CharViT, tách tập kiểm định riêng, và thu thập nét vẽ tay thật để đánh giá.
 
 \begin{thebibliography}{00}
 \bibitem{cs188} UC Berkeley, ``CS 188 Fall 2025, Project 5: Machine learning,'' 2025. [Online]. Available: \url{https://inst.eecs.berkeley.edu/~cs188/archive/fa25/projects/proj5/}
