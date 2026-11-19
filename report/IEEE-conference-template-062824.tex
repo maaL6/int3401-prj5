@@ -25,8 +25,8 @@
 \author{\IEEEauthorblockN{Họ và tên thành viên 1}
 \IEEEauthorblockA{\textit{Mã sinh viên:} ........}
 \and
-\IEEEauthorblockN{Họ và tên thành viên 2}
-\IEEEauthorblockA{\textit{Mã sinh viên:} ........}
+\IEEEauthorblockN{Lâm Thùy Ngân}
+\IEEEauthorblockA{\textit{Mã sinh viên:} 24020250}
 \and
 \IEEEauthorblockN{Họ và tên thành viên 3}
 \IEEEauthorblockA{\textit{Mã sinh viên:} ........}
@@ -44,7 +44,7 @@
 \renewcommand{\refname}{Tài liệu tham khảo}
 
 \begin{abstract}
-Báo cáo trình bày lời giải của nhóm cho Project 5 (Machine Learning) của môn CS188, gồm sáu bài toán: perceptron nhị phân, hồi quy phi tuyến, phân loại chữ số viết tay, nhận dạng ngôn ngữ bằng mạng hồi quy, phép tích chập và cơ chế attention. Lời giải đạt 25/25 điểm của bộ chấm tự động. Ngoài phần bắt buộc, nhóm mở rộng theo hai hướng. Thứ nhất, nhóm chuyển bài toán từ 10 chữ số sang 47 lớp ký tự của EMNIST Balanced và huấn luyện một mạng CNN đạt 90,14\% trên tập kiểm tra. Thứ hai, nhóm dùng lại nguyên lớp attention của câu 6 để dựng một Vision Transformer một lớp, đạt 96,72\% trên MNIST với 14 nghìn tham số và 84,44\% trên EMNIST với 45 nghìn tham số, kèm thí nghiệm tháo từng thành phần và phân tích vùng ảnh mà attention chú ý. Cả hai phần mở rộng đều có giao diện vẽ tay để thử trực tiếp. Mã nguồn: \url{https://github.com/maaL6/int3401-prj5}.
+Báo cáo trình bày lời giải của nhóm cho Project 5 (Machine Learning) của môn INT3401, gồm sáu bài toán: perceptron nhị phân, hồi quy phi tuyến, phân loại chữ số viết tay, nhận dạng ngôn ngữ bằng mạng hồi quy, phép tích chập và cơ chế attention. Lời giải đạt 25/25 điểm của bộ chấm tự động. Ngoài phần bắt buộc, nhóm mở rộng theo hai hướng. Thứ nhất, nhóm chuyển bài toán từ 10 chữ số sang 47 lớp ký tự của EMNIST Balanced và huấn luyện một mạng CNN đạt 90,14\% trên tập kiểm tra. Thứ hai, nhóm dùng lại nguyên lớp attention của câu 6 để dựng một Vision Transformer một lớp, đạt 96,72\% trên MNIST với 14 nghìn tham số và 84,44\% trên EMNIST với 45 nghìn tham số, kèm thí nghiệm tháo từng thành phần và phân tích vùng ảnh mà attention chú ý. Cả hai phần mở rộng đều có giao diện vẽ tay để thử trực tiếp. Mã nguồn: \url{https://github.com/maaL6/int3401-prj5}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -57,14 +57,14 @@ perceptron, mạng nơ-ron, RNN, tích chập, attention, Vision Transformer, MN
     \centering
     \renewcommand{\arraystretch}{1.15}
     \scriptsize
-    \caption{Bảng phân công công việc cho từng thành viên.}
+    \caption{Bảng phân công công việc cho từng thành viên}
     \label{tab:phancong}
     \begin{tabularx}{\columnwidth}{@{}l c c X@{}}
     \toprule
         \textbf{Thành viên} & \textbf{MSSV} & \textbf{Đóng góp} & \textbf{Công việc} \\
     \midrule
         Thành viên 1 & ........ & 25\% & Câu 3, câu 5; giao diện so sánh Q3/Q5; mở rộng EMNIST (dữ liệu, CharCNN, tiền xử lý nét vẽ); quản lý repository. \\
-        Thành viên 2 & ........ & 25\% & Câu 6; TinyViT và CharViT; thí nghiệm tháo thành phần, phân tích attention, giao diện soi attention. \\
+        Lâm Thùy Ngân & 24020250 & 25\% & Câu 6; TinyViT và CharViT; thí nghiệm tháo thành phần, phân tích attention, giao diện soi attention. \\
         Thành viên 3 & ........ & 25\% & Câu 1, câu 2; thiết lập môi trường chạy (uv). \\
         Thành viên 4 & ........ & 25\% & Câu 4 (nhận dạng ngôn ngữ bằng RNN). \\
     \bottomrule
@@ -73,7 +73,7 @@ perceptron, mạng nơ-ron, RNN, tích chập, attention, Vision Transformer, MN
 
 \section{Giới thiệu và mô tả bài toán}
 
-Project 5 của môn CS188 \cite{cs188} yêu cầu tự cài đặt một chuỗi mô hình học máy bằng PyTorch \cite{pytorch}, đi từ mô hình tuyến tính đơn giản nhất đến thành phần cốt lõi của Transformer. Đề bài cung cấp sẵn khung mã, dữ liệu và bộ chấm tự động (\texttt{autograder.py}); nhóm chỉ được sửa ba tệp \texttt{models.py}, \texttt{losses.py} và \texttt{train.py}. Sáu bài toán con, cùng ngưỡng chấm của từng bài, được tóm tắt trong Bảng~\ref{tab:debai}.
+Project 5 của môn INT3401 \cite{cs188} yêu cầu tự cài đặt một chuỗi mô hình học máy bằng PyTorch \cite{pytorch}, đi từ mô hình tuyến tính đơn giản nhất đến thành phần cốt lõi của Transformer. Đề bài cung cấp sẵn khung mã, dữ liệu và bộ chấm tự động (\texttt{autograder.py}); nhóm chỉ được sửa ba tệp \texttt{models.py}, \texttt{losses.py} và \texttt{train.py}. Sáu bài toán con, cùng ngưỡng chấm của từng bài, được tóm tắt trong Bảng~\ref{tab:debai}.
 
 \begin{table}[!ht]
     \centering
