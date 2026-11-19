@@ -28,8 +28,8 @@
 \IEEEauthorblockN{Lâm Thùy Ngân}
 \IEEEauthorblockA{\textit{Mã sinh viên:} 24020250}
 \and
-\IEEEauthorblockN{Họ và tên thành viên 3}
-\IEEEauthorblockA{\textit{Mã sinh viên:} ........}
+\IEEEauthorblockN{Phạm Tuấn Minh}
+\IEEEauthorblockA{\textit{Mã sinh viên:} 24020240}
 \and
 \IEEEauthorblockN{Họ và tên thành viên 4}
 \IEEEauthorblockA{\textit{Mã sinh viên:} ........}
@@ -61,11 +61,11 @@ perceptron, mạng nơ-ron, RNN, tích chập, attention, Vision Transformer, MN
     \label{tab:phancong}
     \begin{tabularx}{\columnwidth}{@{}l c c X@{}}
     \toprule
-        \textbf{Thành viên} & \textbf{MSSV} & \textbf{Đóng góp} & \textbf{Công việc} \\
+        \textbf{Thành viên} & \textbf{Mã sinh viên} & \textbf{Đóng góp} & \textbf{Công việc} \\
     \midrule
         Thành viên 1 & ........ & 25\% & Câu 3, câu 5; giao diện so sánh Q3/Q5; mở rộng EMNIST (dữ liệu, CharCNN, tiền xử lý nét vẽ); quản lý repository. \\
         Lâm Thùy Ngân & 24020250 & 25\% & Câu 6; TinyViT và CharViT; thí nghiệm tháo thành phần, phân tích attention, giao diện soi attention. \\
-        Thành viên 3 & ........ & 25\% & Câu 1, câu 2; thiết lập môi trường chạy (uv). \\
+        Phạm Tuấn Minh & 24020240 & 25\% & Câu 1, câu 2; thiết lập môi trường chạy (uv). \\
         Thành viên 4 & ........ & 25\% & Câu 4 (nhận dạng ngôn ngữ bằng RNN). \\
     \bottomrule
     \end{tabularx}
@@ -107,14 +107,28 @@ Từ đó nhóm thực hiện hai phần mở rộng, đặt hoàn toàn trong c
 \section{Phương pháp}
 
 \subsection{Q1 -- Perceptron nhị phân}
-Mô hình \cite{perceptron} giữ một vectơ trọng số $\mathbf{w}\in\mathbb{R}^{1\times d}$, tính điểm $s=\mathbf{w}\cdot\mathbf{x}$ và dự đoán $+1$ nếu $s\ge 0$, ngược lại $-1$. Việc huấn luyện duyệt từng mẫu; khi dự đoán sai nhãn $y$ thì cập nhật
+Mô hình Perceptron nhị phân lưu một vectơ trọng số $\mathbf{w}\in\mathbb{R}^{1\times d}$ (được khởi tạo với các giá trị 1). Với mỗi mẫu đầu vào $\mathbf{x}$, điểm số được tính bằng tích vô hướng $s=\mathbf{w}\cdot\mathbf{x} = \sum_{j=1}^d w_j x_j$ qua hàm \texttt{tensordot}. Quy tắc phân loại đưa ra dự đoán:
 \begin{equation}
-\mathbf{w}\leftarrow\mathbf{w}+y\,\mathbf{x},
+\hat{y} = \begin{cases} +1 & \text{nếu } s \ge 0, \\ -1 & \text{nếu } s < 0. \end{cases}
 \end{equation}
-và lặp lại cho đến khi một lượt duyệt toàn bộ dữ liệu không còn mẫu nào sai.
+Quá trình huấn luyện duyệt tuần tự qua tập dữ liệu với kích thước batch bằng 1. Mỗi khi mô hình dự đoán sai ($\hat{y} \ne y$), trọng số được cập nhật theo công thức:
+\begin{equation}
+\mathbf{w}\leftarrow\mathbf{w}+y\,\mathbf{x}.
+\end{equation}
+Nếu dự đoán đúng, trọng số giữ nguyên. Vòng lặp huấn luyện thực thi trong khối \texttt{torch.no\_grad()} qua nhiều epoch cho đến khi một lượt duyệt toàn bộ dữ liệu không còn mẫu nào sai (đạt độ chính xác 100\% trên tập huấn luyện).
 
 \subsection{Q2 -- Hồi quy phi tuyến}
-Nhóm dùng mạng truyền thẳng $1\!-\!128\!-\!128\!-\!1$ với hàm kích hoạt ReLU ở hai lớp ẩn và lớp ra tuyến tính. Hàm mất mát là sai số bình phương trung bình $\mathcal{L}=\frac{1}{N}\sum_i(\hat{y}_i-y_i)^2$. Mô hình được tối ưu bằng Adam \cite{adam} với tốc độ học $0{,}005$, batch 20, và dừng khi mất mát trung bình của một epoch nhỏ hơn $0{,}015$, tức đặt ngưỡng dừng chặt hơn ngưỡng chấm $0{,}02$ để có khoảng an toàn.
+Bài toán yêu cầu xấp xỉ hàm phi tuyến tuần hoàn $y=\sin(x)$ trên miền $[-2\pi, 2\pi]$ dựa trên $N=200$ điểm dữ liệu mẫu rời rạc. Một mô hình tuyến tính đơn giản $\hat{y}=wx+b$ chỉ biểu diễn được đường thẳng nên không thể học được dạng sóng uốn lượn đổi dấu này. Nhóm sử dụng mạng nơ-ron truyền thẳng (MLP) gồm hai tầng ẩn $1\!-\!128\!-\!128\!-\!1$:
+\begin{align}
+\mathbf{h}_1 &= \mathrm{ReLU}(\mathbf{x}W_1 + \mathbf{b}_1),\\
+\mathbf{h}_2 &= \mathrm{ReLU}(\mathbf{h}_1 W_2 + \mathbf{b}_2),\\
+\hat{y} &= \mathbf{h}_2 W_3 + \mathbf{b}_3.
+\end{align}
+Hai tầng ẩn sử dụng hàm kích hoạt phi tuyến $\mathrm{ReLU}(z)=\max(z, 0)$ để biểu diễn phi tuyến và tính toán gradient thuận lợi. Tầng đầu ra tuyến tính không dùng hàm kích hoạt nhằm cho phép kết quả dự đoán nhận các giá trị âm trong dải $[-1, 1]$ của hàm $\sin(x)$. Hàm mất mát là sai số bình phương trung bình (MSE):
+\begin{equation}
+\mathcal{L}=\frac{1}{B}\sum_{i=1}^{B}(\hat{y}_i-y_i)^2.
+\end{equation}
+Mô hình được tối ưu bằng Adam với tốc độ học $0{,}005$ và kích thước batch 20 (chia 200 mẫu thành đúng 10 batch). Quá trình huấn luyện dừng khi mất mát trung bình của epoch nhỏ hơn $0{,}015$, đảm bảo đạt điều kiện $\le 0{,}02$ của đề bài.
 
 \subsection{Q3 -- Phân loại chữ số}
 Ảnh $28\times28$ được duỗi thành vectơ 784 chiều và đưa qua mạng $784\!-\!500\!-\!250\!-\!10$ với ReLU; lớp cuối trả về logit, không có hàm kích hoạt. Hàm mất mát là cross-entropy
@@ -177,6 +191,23 @@ Bản cho chữ số (TinyViT) dùng $d=32$ và có 14.250 tham số, huấn luy
 \subsection{Phần bắt buộc: Q1--Q6}
 Bảng~\ref{tab:autograder} là kết quả một lần chạy \texttt{python autograder.py} trên mã nguồn cuối cùng. Cả sáu câu đều vượt ngưỡng, tổng 25/25 điểm. Q3 vượt ngưỡng 1,36 điểm phần trăm và Q4 vượt 4 điểm, nên kết quả ít phụ thuộc vào khởi tạo ngẫu nhiên. Q5 đạt 100\% vì bộ chấm dùng một tập con MNIST đã đơn giản hoá.
 
+\textbf{Quá trình huấn luyện ở Q1 và Q2.} 
+Ở bài toán Perceptron (Q1), dữ liệu gồm 500 mẫu trong không gian 3 chiều (đã bổ sung toạ độ bù bias). Do tập dữ liệu và thứ tự duyệt qua \texttt{DataLoader} mang tính ngẫu nhiên, số epoch hội tụ qua 10 lượt chạy độc lập dao động trong khoảng $2 - 64$ epoch (trung bình $\sim 25$ epoch). Trong một lượt chạy thực nghiệm tiêu biểu, thuật toán đạt độ chính xác $100\%$ sau 8 epoch với 121 lần cập nhật trọng số, vectơ trọng số tìm được tỷ lệ với đường biên lý thuyết $x_1 + 2x_2 - 1 = 0$, khẳng định tính phân tách tuyến tính tuyệt đối.
+
+Ở bài toán hồi quy phi tuyến (Q2), Hình~\ref{fig:q2_fit} minh hoạ kết quả đường cong dự đoán của mạng $1\!-\!128\!-\!128\!-\!1$ so với đường cong lý thuyết $\sin(x)$ và 200 điểm dữ liệu mẫu. Mô hình bám sát gần như hoàn hảo các điểm cực trị $\pm1$ và các điểm đổi dấu của hàm sin. Hình~\ref{fig:q2_loss} thể hiện quá trình giảm của sai số MSE qua từng epoch: từ mức khởi điểm $0{,}76$ ở epoch 1, mô hình giảm sai số liên tục, chính thức vượt qua ngưỡng chấm $0{,}02$ tại epoch 35 ($0{,}0187$), và dừng sớm tại epoch 36 khi sai số trung bình mini-batch đạt $0{,}0145$ (sai số MSE tính trên toàn bộ 200 điểm đạt $0{,}0106$).
+
+\begin{figure}[!ht]
+\centerline{\includegraphics[width=\columnwidth]{fig_q2_fit.png}}
+\caption{Kết quả xấp xỉ hàm phi tuyến $\sin(x)$ của mạng MLP ($1\!-\!128\!-\!128\!-\!1$) ở Q2 so với Ground Truth trên 200 điểm dữ liệu mẫu.}
+\label{fig:q2_fit}
+\end{figure}
+
+\begin{figure}[!ht]
+\centerline{\includegraphics[width=\columnwidth]{fig_q2_loss.png}}
+\caption{Quá trình giảm sai số MSE của mô hình hồi quy (Q2) qua các epoch huấn luyện cùng ngưỡng đạt và điều kiện dừng.}
+\label{fig:q2_loss}
+\end{figure}
+
 \begin{table}[!ht]
     \centering
     \renewcommand{\arraystretch}{1.1}
@@ -188,7 +219,7 @@ Bảng~\ref{tab:autograder} là kết quả một lần chạy \texttt{python au
         \textbf{Câu} & \textbf{Mô hình} & \textbf{Ngưỡng} & \textbf{Kết quả} & \textbf{Điểm} \\
     \midrule
         Q1 & Perceptron & 100\% huấn luyện & đạt & 5/5 \\
-        Q2 & MLP 1--128--128--1 & MSE $\le$ 0,02 & 0,0101 & 5/5 \\
+        Q2 & MLP 1--128--128--1 & MSE $\le$ 0,02 & 0,0106 & 5/5 \\
         Q3 & MLP 784--500--250--10 & test $\ge$ 97\% & 98,36\% & 5/5 \\
         Q4 & RNN, $d=256$ & test $\ge$ 81\% & 85,00\% & 5/5 \\
         Q5 & Conv $3\times3$ + MLP & test $\ge$ 80\% & 100\% & 3/3 \\
@@ -297,8 +328,6 @@ Nhóm đã hoàn thành sáu bài toán của Project 5 với 25/25 điểm củ
 \bibitem{mnist} Y. LeCun, L. Bottou, Y. Bengio, and P. Haffner, ``Gradient-based learning applied to document recognition,'' \textit{Proc. IEEE}, vol. 86, no. 11, pp. 2278--2324, Nov. 1998.
 \bibitem{emnist} G. Cohen, S. Afshar, J. Tapson, and A. van Schaik, ``EMNIST: Extending MNIST to handwritten letters,'' in \textit{Proc. Int. Joint Conf. Neural Netw. (IJCNN)}, 2017, pp. 2921--2926.
 \bibitem{vit} A. Dosovitskiy \textit{et al.}, ``An image is worth 16x16 words: Transformers for image recognition at scale,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2021.
-\bibitem{perceptron} F. Rosenblatt, ``The perceptron: A probabilistic model for information storage and organization in the brain,'' \textit{Psychol. Rev.}, vol. 65, no. 6, pp. 386--408, 1958.
-\bibitem{adam} D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2015.
 \bibitem{elman} J. L. Elman, ``Finding structure in time,'' \textit{Cogn. Sci.}, vol. 14, no. 2, pp. 179--211, 1990.
 \bibitem{transformer} A. Vaswani \textit{et al.}, ``Attention is all you need,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2017, pp. 5998--6008.
 \bibitem{batchnorm} S. Ioffe and C. Szegedy, ``Batch normalization: Accelerating deep network training by reducing internal covariate shift,'' in \textit{Proc. Int. Conf. Mach. Learn. (ICML)}, 2015, pp. 448--456.
