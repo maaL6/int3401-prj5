@@ -138,17 +138,17 @@ Mô hình được tối ưu bằng Adam với tốc độ học $0{,}005$ và k
 Mô hình huấn luyện 10 epoch bằng Adam (tốc độ học $10^{-3}$, batch 100), tốc độ học giảm một nửa sau mỗi 3 epoch (StepLR) để các epoch cuối hội tụ ổn định.
 
 \subsection{Q4 -- Nhận dạng ngôn ngữ}
-Mỗi từ là một chuỗi ký tự one-hot 47 chiều có độ dài thay đổi, nên nhóm dùng mạng hồi quy kiểu Elman \cite{elman} với trạng thái ẩn $d=256$:
+Dữ liệu gồm 17.500 từ huấn luyện, 500 từ kiểm định và 500 từ kiểm tra thuộc 5 ngôn ngữ (Anh, Tây Ban Nha, Phần Lan, Hà Lan, Ba Lan). Mỗi từ dài 2--10 ký tự trên bảng chữ cái 47 ký tự (26 chữ Latin và 21 chữ có dấu như \texttt{ä}, \texttt{ñ}, \texttt{ö}). Mỗi ký tự được mã hoá one-hot 47 chiều và các từ có độ dài thay đổi, nên nhóm dùng mạng hồi quy kiểu Elman \cite{elman} với trạng thái ẩn $d=256$:
 \begin{align}
 \mathbf{h}_1 &= \mathrm{ReLU}(W_x\mathbf{x}_1),\\
 \tilde{\mathbf{h}}_t &= \mathrm{ReLU}(W_x\mathbf{x}_t+W_h\mathbf{h}_{t-1}),\\
 \mathbf{h}_t &= m_t\,\tilde{\mathbf{h}}_t+(1-m_t)\,\mathbf{h}_{t-1},\quad t>1.
 \end{align}
-Trạng thái cuối $\mathbf{h}_T$ đi qua một lớp tuyến tính để ra điểm của 5 ngôn ngữ. Cùng một bộ trọng số $W_x, W_h$ được dùng ở mọi vị trí nên mô hình xử lý được từ có độ dài bất kỳ.
+Trạng thái cuối $\mathbf{h}_T$ đi qua một lớp tuyến tính để ra điểm của 5 ngôn ngữ. Cùng một bộ trọng số $W_x, W_h$ được dùng ở mọi vị trí nên mô hình xử lý được từ có độ dài bất kỳ. Toàn bộ mô hình có 79.365 tham số.
 
-Khi huấn luyện, mã khung đệm mọi từ bằng vectơ 0 cho đủ 10 bước, còn khi chấm thì không đệm. Nếu để nguyên, trạng thái ẩn tiếp tục bị biến đổi qua các bước đệm, nên $\mathbf{h}_T$ lúc huấn luyện và lúc chấm khác nhau. Nhóm dùng mặt nạ $m_t=\sum_i x_{t,i}$, bằng 1 với ký tự thật và 0 với bước đệm, để bước đệm giữ nguyên trạng thái trước đó. Nhờ vậy $\mathbf{h}_T$ luôn là trạng thái ngay sau ký tự thật cuối cùng.
+Khi huấn luyện, mã khung đệm mọi từ bằng vectơ 0 cho đủ 10 bước, còn khi chấm thì không đệm. Nếu để nguyên, trạng thái ẩn tiếp tục bị biến đổi qua các bước đệm, nên $\mathbf{h}_T$ lúc huấn luyện và lúc chấm khác nhau. Nhóm dùng mask $m_t=\sum_i x_{t,i}$, bằng 1 với ký tự thật và 0 với bước đệm, để bước đệm giữ nguyên trạng thái trước đó. Nhờ vậy $\mathbf{h}_T$ luôn là trạng thái ngay sau ký tự thật cuối cùng.
 
-Mô hình huấn luyện 30 epoch bằng Adam (tốc độ học $10^{-3}$, batch 64). Sau mỗi epoch, nhóm đo độ chính xác trên tập kiểm định (dev) và giữ lại trọng số tốt nhất. Hàm \texttt{get\_validation\_accuracy()} của bộ dữ liệu này thực chất đo trên tập kiểm tra, nên nhóm gọi trực tiếp \texttt{\_predict('dev')}; tập kiểm tra chỉ được dùng khi chấm. So với phiên bản đầu (không có mặt nạ, dừng khi hàm trên đạt 85\%), độ chính xác trên tập kiểm tra tăng từ 85,00\% lên khoảng 89--92\% qua các lần chạy.
+Mô hình huấn luyện 30 epoch bằng Adam (tốc độ học $10^{-3}$, batch 64). Sau mỗi epoch, nhóm đo độ chính xác trên tập kiểm định (dev) và giữ lại trọng số tốt nhất. Hàm \texttt{get\_validation\_accuracy()} của bộ dữ liệu này thực chất đo trên tập kiểm tra, nên nhóm gọi trực tiếp \texttt{\_predict('dev')}; tập kiểm tra chỉ được dùng khi chấm. Mục III-A so sánh cách làm này với phiên bản đầu của nhóm.
 
 \subsection{Q5 -- Tích chập}
 Hàm \texttt{Convolve} tính tích chập 2D không đệm giữa ảnh $X$ và nhân $W$ cỡ $k\times k$:
@@ -231,6 +231,27 @@ Bảng~\ref{tab:autograder} là kết quả một lần chạy \texttt{python au
         Q6 & Attention & khớp đáp án & đạt & 2/2 \\
     \midrule
         \multicolumn{4}{@{}l}{\textbf{Tổng}} & \textbf{25/25} \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\textbf{Quá trình huấn luyện ở Q4.} Bảng~\ref{tab:q4} so sánh ba phiên bản huấn luyện của cùng mô hình. Phiên bản đầu dừng khi \texttt{get\_validation\_accuracy()} đạt 85\% nên kết quả bằng đúng 85,00\%. Vì hàm này đo trên tập kiểm tra, con số đó được chọn trên chính tập dùng để chấm. Khi chỉ chuyển điều kiện dừng sang tập kiểm định, ba lần chạy đạt 79,2\%, 84,8\% và 83,0\%, trong đó một lần dưới ngưỡng 81\%. Như vậy độ chính xác thực của phiên bản đầu thấp hơn.
+
+Phiên bản cuối thêm mask và giữ trọng số tốt nhất theo tập kiểm định qua 30 epoch. Ba lần chạy đạt 89,0\%, 90,2\% và 91,6\% (độ chính xác kiểm định tốt nhất 91,2--91,4\%), ngang mức trên 89\% mà đề nêu cho đáp án mẫu. Mask có tác dụng rõ ngay từ đầu: sau epoch thứ nhất, độ chính xác kiểm định là 75--80\%, so với 61--64\% khi không có mask.
+
+\begin{table}[!ht]
+    \centering
+    \renewcommand{\arraystretch}{1.1}
+    \scriptsize
+    \caption{Q4: ba phiên bản huấn luyện (độ chính xác trên tập kiểm tra).}
+    \label{tab:q4}
+    \begin{tabular}{@{}lll@{}}
+    \toprule
+        \textbf{Phiên bản} & \textbf{Chọn mô hình theo} & \textbf{Test (\%)} \\
+    \midrule
+        Ban đầu & dừng khi tập kiểm tra $\ge$ 85\% & 85,00 \\
+        Dừng theo dev & dừng khi tập kiểm định $\ge$ 85\% & 79,2 / 84,8 / 83,0 \\
+        Mask + dev (cuối) & tốt nhất trên tập kiểm định & 89,0 / 90,2 / 91,6 \\
     \bottomrule
     \end{tabular}
 \end{table}
@@ -325,7 +346,7 @@ Trên EMNIST, thứ tự CharCNN $>$ MLP $>$ CharViT phù hợp với nhận xé
 Phần mở rộng còn các hạn chế sau. Mỗi lần mô hình chỉ nhận một ký tự, chưa tách được chữ trong một dòng. Các bộ nét vẽ tay (19 chữ số, 11 ký tự) được dựng bằng chương trình và có kích thước nhỏ, nên con số trên đó chỉ mang tính tham khảo. Các mô hình mở rộng được chọn theo độ chính xác trên tập kiểm tra mà không tách riêng tập kiểm định, nên các con số này có thể hơi lạc quan. Cuối cùng, nhóm chưa làm câu 7 (character-GPT) vì đây là phần tuỳ chọn không tính điểm.
 
 \section{Kết luận}
-Nhóm đã hoàn thành sáu bài toán của Project 5 với 25/25 điểm của bộ chấm tự động. Hai phần mở rộng trả lời hai câu hỏi đặt ra ở phần giới thiệu. Cách tiếp cận của Q3 và Q5 mở rộng được sang 47 lớp ký tự: mạng CNN đạt 90,14\%, và phần lỗi còn lại tập trung ở các cặp ký tự vốn mơ hồ. Lớp attention của Q6, khi đặt vào một ViT một lớp, đủ để đạt 96,72\% trên MNIST; thí nghiệm tháo thành phần cho thấy độ chính xác đó phụ thuộc trực tiếp vào các trọng số attention đã học và vào vectơ vị trí. Hướng phát triển tiếp theo là tăng số lớp attention cho CharViT, tách tập kiểm định riêng, và thu thập nét vẽ tay thật để đánh giá.
+Nhóm đã hoàn thành sáu bài toán của Project 5 với 25/25 điểm của bộ chấm tự động. Ở Q4, nhóm phát hiện hai chi tiết trong mã khung: từ được đệm khi huấn luyện nhưng không đệm khi chấm, và hàm kiểm định thực chất đo trên tập kiểm tra. Dùng mask cho bước đệm và chọn mô hình theo tập kiểm định nâng độ chính xác từ 85,00\% lên 90,80\%. Hai phần mở rộng trả lời hai câu hỏi đặt ra ở phần giới thiệu. Cách tiếp cận của Q3 và Q5 mở rộng được sang 47 lớp ký tự: mạng CNN đạt 90,14\%, và phần lỗi còn lại tập trung ở các cặp ký tự vốn mơ hồ. Lớp attention của Q6, khi đặt vào một ViT một lớp, đủ để đạt 96,72\% trên MNIST; thí nghiệm tháo thành phần cho thấy độ chính xác đó phụ thuộc trực tiếp vào các trọng số attention đã học và vào vectơ vị trí. Hướng phát triển tiếp theo là tăng số lớp attention cho CharViT, tách tập kiểm định riêng, và thu thập nét vẽ tay thật để đánh giá.
 
 \begin{thebibliography}{00}
 \bibitem{cs188} UC Berkeley, ``CS 188 Fall 2025, Project 5: Machine learning,'' 2025. [Online]. Available: \url{https://inst.eecs.berkeley.edu/~cs188/archive/fa25/projects/proj5/}
