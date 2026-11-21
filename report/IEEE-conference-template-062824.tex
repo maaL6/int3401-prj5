@@ -141,9 +141,14 @@ Mô hình huấn luyện 10 epoch bằng Adam (tốc độ học $10^{-3}$, batc
 Mỗi từ là một chuỗi ký tự one-hot 47 chiều có độ dài thay đổi, nên nhóm dùng mạng hồi quy kiểu Elman \cite{elman} với trạng thái ẩn $d=256$:
 \begin{align}
 \mathbf{h}_1 &= \mathrm{ReLU}(W_x\mathbf{x}_1),\\
-\mathbf{h}_t &= \mathrm{ReLU}(W_x\mathbf{x}_t+W_h\mathbf{h}_{t-1}),\quad t>1.
+\tilde{\mathbf{h}}_t &= \mathrm{ReLU}(W_x\mathbf{x}_t+W_h\mathbf{h}_{t-1}),\\
+\mathbf{h}_t &= m_t\,\tilde{\mathbf{h}}_t+(1-m_t)\,\mathbf{h}_{t-1},\quad t>1.
 \end{align}
-Trạng thái cuối $\mathbf{h}_T$ đi qua một lớp tuyến tính để ra điểm của 5 ngôn ngữ. Cùng một bộ trọng số $W_x, W_h$ được dùng ở mọi vị trí nên mô hình xử lý được từ có độ dài bất kỳ. Huấn luyện bằng Adam (tốc độ học $10^{-3}$, batch 64), tối đa 30 epoch và dừng sớm khi độ chính xác trên tập kiểm định đạt 85\%.
+Trạng thái cuối $\mathbf{h}_T$ đi qua một lớp tuyến tính để ra điểm của 5 ngôn ngữ. Cùng một bộ trọng số $W_x, W_h$ được dùng ở mọi vị trí nên mô hình xử lý được từ có độ dài bất kỳ.
+
+Khi huấn luyện, mã khung đệm mọi từ bằng vectơ 0 cho đủ 10 bước, còn khi chấm thì không đệm. Nếu để nguyên, trạng thái ẩn tiếp tục bị biến đổi qua các bước đệm, nên $\mathbf{h}_T$ lúc huấn luyện và lúc chấm khác nhau. Nhóm dùng mặt nạ $m_t=\sum_i x_{t,i}$, bằng 1 với ký tự thật và 0 với bước đệm, để bước đệm giữ nguyên trạng thái trước đó. Nhờ vậy $\mathbf{h}_T$ luôn là trạng thái ngay sau ký tự thật cuối cùng.
+
+Mô hình huấn luyện 30 epoch bằng Adam (tốc độ học $10^{-3}$, batch 64). Sau mỗi epoch, nhóm đo độ chính xác trên tập kiểm định (dev) và giữ lại trọng số tốt nhất. Hàm \texttt{get\_validation\_accuracy()} của bộ dữ liệu này thực chất đo trên tập kiểm tra, nên nhóm gọi trực tiếp \texttt{\_predict('dev')}; tập kiểm tra chỉ được dùng khi chấm. So với phiên bản đầu (không có mặt nạ, dừng khi hàm trên đạt 85\%), độ chính xác trên tập kiểm tra tăng từ 85,00\% lên khoảng 89--92\% qua các lần chạy.
 
 \subsection{Q5 -- Tích chập}
 Hàm \texttt{Convolve} tính tích chập 2D không đệm giữa ảnh $X$ và nhân $W$ cỡ $k\times k$:
@@ -189,7 +194,7 @@ Bản cho chữ số (TinyViT) dùng $d=32$ và có 14.250 tham số, huấn luy
 \section{Thực nghiệm và kết quả}
 
 \subsection{Phần bắt buộc: Q1--Q6}
-Bảng~\ref{tab:autograder} là kết quả một lần chạy \texttt{python autograder.py} trên mã nguồn cuối cùng. Cả sáu câu đều vượt ngưỡng, tổng 25/25 điểm. Q3 vượt ngưỡng 1,36 điểm phần trăm và Q4 vượt 4 điểm, nên kết quả ít phụ thuộc vào khởi tạo ngẫu nhiên. Q5 đạt 100\% vì bộ chấm dùng một tập con MNIST đã đơn giản hoá.
+Bảng~\ref{tab:autograder} là kết quả một lần chạy \texttt{python autograder.py} trên mã nguồn cuối cùng. Cả sáu câu đều vượt ngưỡng, tổng 25/25 điểm. Q3 vượt ngưỡng 1,22 điểm phần trăm và Q4 vượt gần 10 điểm, nên kết quả ít phụ thuộc vào khởi tạo ngẫu nhiên. Q5 đạt 100\% vì bộ chấm dùng một tập con MNIST đã đơn giản hoá.
 
 \textbf{Quá trình huấn luyện ở Q1 và Q2.} 
 Ở bài toán Perceptron (Q1), dữ liệu gồm 500 mẫu trong không gian 3 chiều (đã bổ sung toạ độ bù bias). Do tập dữ liệu và thứ tự duyệt qua \texttt{DataLoader} mang tính ngẫu nhiên, số epoch hội tụ qua 10 lượt chạy độc lập dao động trong khoảng $2 - 64$ epoch (trung bình $\sim 25$ epoch). Trong một lượt chạy thực nghiệm tiêu biểu, thuật toán đạt độ chính xác $100\%$ sau 8 epoch với 121 lần cập nhật trọng số, vectơ trọng số tìm được tỷ lệ với đường biên lý thuyết $x_1 + 2x_2 - 1 = 0$, khẳng định tính phân tách tuyến tính tuyệt đối.
@@ -219,9 +224,9 @@ Bảng~\ref{tab:autograder} là kết quả một lần chạy \texttt{python au
         \textbf{Câu} & \textbf{Mô hình} & \textbf{Ngưỡng} & \textbf{Kết quả} & \textbf{Điểm} \\
     \midrule
         Q1 & Perceptron & 100\% huấn luyện & đạt & 5/5 \\
-        Q2 & MLP 1--128--128--1 & MSE $\le$ 0,02 & 0,0106 & 5/5 \\
-        Q3 & MLP 784--500--250--10 & test $\ge$ 97\% & 98,36\% & 5/5 \\
-        Q4 & RNN, $d=256$ & test $\ge$ 81\% & 85,00\% & 5/5 \\
+        Q2 & MLP 1--128--128--1 & MSE $\le$ 0,02 & 0,0093 & 5/5 \\
+        Q3 & MLP 784--500--250--10 & test $\ge$ 97\% & 98,22\% & 5/5 \\
+        Q4 & RNN, $d=256$ & test $\ge$ 81\% & 90,80\% & 5/5 \\
         Q5 & Conv $3\times3$ + MLP & test $\ge$ 80\% & 100\% & 3/3 \\
         Q6 & Attention & khớp đáp án & đạt & 2/2 \\
     \midrule

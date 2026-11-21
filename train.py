@@ -140,6 +140,7 @@ def train_languageid(model, dataset):
     "*** YOUR CODE HERE ***"
     optimizer = optim.Adam(model.parameters(), lr=0.001)    
     dataloader = DataLoader(dataset, batch_size=64, shuffle=True)
+    best_acc, best_state = -1.0, None
 
     for epoch in range(30):       
         for batch in dataloader:
@@ -153,9 +154,13 @@ def train_languageid(model, dataset):
             loss.backward()
             optimizer.step()
 
-        val_acc = dataset.get_validation_accuracy()        
-        if val_acc >= 0.85:
-            break
+        _, dev_pred, dev_true = dataset._predict('dev')
+        val_acc = sum(int(p == t) for p, t in zip(dev_pred, dev_true)) / len(dev_true)
+        if val_acc > best_acc:
+            best_acc = val_acc
+            best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
+
+    model.load_state_dict(best_state)
 
 
 

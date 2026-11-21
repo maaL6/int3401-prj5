@@ -40,9 +40,9 @@ Kết quả hiện tại:
 | Câu | Bài toán | Ngưỡng | Kết quả | Điểm |
 |---|---|---|---|---|
 | Q1 | Perceptron nhị phân | 100% train | đạt | 5/5 |
-| Q2 | Hồi quy sin(x) | loss ≤ 0,02 | 0,0101 | 5/5 |
-| Q3 | Phân loại chữ số MNIST | test ≥ 97% | 98,36% | 5/5 |
-| Q4 | Nhận dạng ngôn ngữ (RNN) | test ≥ 81% | 85,00% | 5/5 |
+| Q2 | Hồi quy sin(x) | loss ≤ 0,02 | 0,0093 | 5/5 |
+| Q3 | Phân loại chữ số MNIST | test ≥ 97% | 98,22% | 5/5 |
+| Q4 | Nhận dạng ngôn ngữ (RNN) | test ≥ 81% | 90,80% | 5/5 |
 | Q5 | Convolution | test ≥ 80% | 100% | 3/3 |
 | Q6 | Attention | khớp đáp án | đạt | 2/2 |
 

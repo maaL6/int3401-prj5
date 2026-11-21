@@ -221,7 +221,9 @@ class LanguageIDModel(Module):
         "*** YOUR CODE HERE ***"
         h = relu(self.layer_x(xs[0]))
         for x in xs[1:]:
-            h = relu(self.layer_x(x) + self.layer_h(h))   
+            m = x.sum(dim=1, keepdim=True)                 
+            h_new = relu(self.layer_x(x) + self.layer_h(h))
+            h = m * h_new + (1 - m) * h                     
         scores = self.layer_out(h)
 
         return scores
