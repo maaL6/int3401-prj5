@@ -19,9 +19,8 @@
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
 
-\title{Project 5: Học máy -- từ Perceptron đến Attention}
+\title{Project 5: Học máy -- từ Perceptron đến Attention\\ {\Large Nhóm 6 -- Lớp INT3401 11}}
 
-% TODO(nhóm): điền họ tên và mã sinh viên của từng thành viên.
 \author{\IEEEauthorblockN{Trần Đức Lâm}
 \IEEEauthorblockA{\textit{Mã sinh viên:} 24020197}
 \and
@@ -44,7 +43,7 @@
 \renewcommand{\refname}{Tài liệu tham khảo}
 
 \begin{abstract}
-Báo cáo trình bày lời giải của nhóm cho Project 5 (Machine Learning) của môn INT3401, gồm sáu bài toán: perceptron nhị phân, hồi quy phi tuyến, phân loại chữ số viết tay, nhận dạng ngôn ngữ bằng mạng hồi quy, phép tích chập và cơ chế attention. Lời giải đạt 25/25 điểm của bộ chấm tự động. Ngoài phần bắt buộc, nhóm mở rộng theo hai hướng. Thứ nhất, nhóm chuyển bài toán từ 10 chữ số sang 47 lớp ký tự của EMNIST Balanced và huấn luyện một mạng CNN đạt 90,14\% trên tập kiểm tra. Thứ hai, nhóm dùng lại nguyên lớp attention của câu 6 để dựng một Vision Transformer một lớp, đạt 96,72\% trên MNIST với 14 nghìn tham số và 84,44\% trên EMNIST với 45 nghìn tham số, kèm thí nghiệm tháo từng thành phần và phân tích vùng ảnh mà attention chú ý. Cả hai phần mở rộng đều có giao diện vẽ tay để thử trực tiếp. Mã nguồn: \url{https://github.com/maaL6/int3401-prj5}.
+Báo cáo trình bày lời giải của Nhóm 6 cho Project 5 (Machine Learning) của môn INT3401, gồm sáu bài toán: perceptron nhị phân, hồi quy phi tuyến, phân loại chữ số viết tay, nhận dạng ngôn ngữ bằng mạng hồi quy, phép tích chập và cơ chế attention. Lời giải đạt 25/25 điểm của bộ chấm tự động. Ngoài phần bắt buộc, nhóm mở rộng theo hai hướng. Thứ nhất, nhóm chuyển bài toán từ 10 chữ số sang 47 lớp ký tự của EMNIST Balanced và huấn luyện một mạng CNN đạt 90,14\% trên tập kiểm tra. Thứ hai, nhóm dùng lại nguyên lớp attention của câu 6 để dựng một Vision Transformer một lớp, đạt 96,72\% trên MNIST với 14 nghìn tham số và 84,44\% trên EMNIST với 45 nghìn tham số, kèm thí nghiệm tháo từng thành phần và phân tích vùng ảnh mà attention chú ý. Cả hai phần mở rộng đều có giao diện vẽ tay để thử trực tiếp. Mã nguồn: \url{https://github.com/maaL6/int3401-prj5}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -73,7 +72,7 @@ perceptron, mạng nơ-ron, RNN, tích chập, attention, Vision Transformer, MN
 
 \section{Giới thiệu và mô tả bài toán}
 
-Project 5 của môn INT3401 \cite{cs188} yêu cầu tự cài đặt một chuỗi mô hình học máy bằng PyTorch \cite{pytorch}, đi từ mô hình tuyến tính đơn giản nhất đến thành phần cốt lõi của Transformer. Đề bài cung cấp sẵn khung mã, dữ liệu và bộ chấm tự động (\texttt{autograder.py}); nhóm chỉ được sửa ba tệp \texttt{models.py}, \texttt{losses.py} và \texttt{train.py}. Sáu bài toán con, cùng ngưỡng chấm của từng bài, được tóm tắt trong Bảng~\ref{tab:debai}.
+Project 5 của môn INT3401 yêu cầu tự cài đặt một chuỗi mô hình học máy bằng PyTorch, đi từ mô hình tuyến tính đơn giản nhất đến thành phần cốt lõi của Transformer. Đề bài cung cấp sẵn khung mã, dữ liệu và bộ chấm tự động (\texttt{autograder.py}); nhóm chỉ được sửa ba tệp \texttt{models.py}, \texttt{losses.py} và \texttt{train.py}. Sáu bài toán con, cùng ngưỡng chấm của từng bài, được tóm tắt trong Bảng~\ref{tab:debai}.
 
 \begin{table}[!ht]
     \centering
@@ -87,7 +86,7 @@ Project 5 của môn INT3401 \cite{cs188} yêu cầu tự cài đặt một chu�
     \midrule
         Q1 & Perceptron nhị phân, nhãn $\pm1$ & 100\% trên tập huấn luyện & 5 \\
         Q2 & Hồi quy $\sin(x)$ trên $[-2\pi, 2\pi]$ & MSE $\le 0{,}02$ & 5 \\
-        Q3 & Phân loại chữ số MNIST \cite{mnist} & test $\ge 97\%$ & 5 \\
+        Q3 & Phân loại chữ số MNIST & test $\ge 97\%$ & 5 \\
         Q4 & Nhận dạng ngôn ngữ của một từ (5 ngôn ngữ) & test $\ge 81\%$ & 5 \\
         Q5 & Tự cài phép tích chập 2D và mạng dùng nó & test $\ge 80\%$ & 3 \\
         Q6 & Scaled dot-product attention & đúng với đáp án & 2 \\
@@ -102,7 +101,7 @@ Sáu câu hỏi này dừng ở mức ``cài đúng và vượt ngưỡng''. Sau
 \item Q6 chỉ kiểm tra lớp attention bằng cách so số với đáp án. Lớp này có thực sự giải được một bài toán khi đặt vào một mô hình hoàn chỉnh không, và khi đó nó ``nhìn'' vào đâu?
 \end{itemize}
 
-Từ đó nhóm thực hiện hai phần mở rộng, đặt hoàn toàn trong các thư mục riêng và không sửa tệp nào của phần chấm điểm: (i) nhận dạng 47 lớp ký tự của EMNIST Balanced \cite{emnist} bằng một mạng CNN; (ii) một Vision Transformer \cite{vit} cỡ nhỏ dùng lại nguyên lớp \texttt{Attention} của Q6, áp dụng cho cả MNIST và EMNIST. Mỗi phần có giao diện vẽ tay để kiểm tra mô hình trên đầu vào thật thay vì chỉ trên tập kiểm tra.
+Từ đó nhóm thực hiện hai phần mở rộng, đặt hoàn toàn trong các thư mục riêng và không sửa tệp nào của phần chấm điểm: (i) nhận dạng 47 lớp ký tự của EMNIST Balanced bằng một mạng CNN; (ii) một Vision Transformer cỡ nhỏ dùng lại nguyên lớp \texttt{Attention} của Q6, áp dụng cho cả MNIST và EMNIST. Mỗi phần có giao diện vẽ tay để kiểm tra mô hình trên đầu vào thật thay vì chỉ trên tập kiểm tra.
 
 \section{Phương pháp}
 
@@ -138,7 +137,7 @@ Mô hình được tối ưu bằng Adam với tốc độ học $0{,}005$ và k
 Mô hình huấn luyện 10 epoch bằng Adam (tốc độ học $10^{-3}$, batch 100), tốc độ học giảm một nửa sau mỗi 3 epoch (StepLR) để các epoch cuối hội tụ ổn định.
 
 \subsection{Q4 -- Nhận dạng ngôn ngữ}
-Dữ liệu gồm 17.500 từ huấn luyện, 500 từ kiểm định và 500 từ kiểm tra thuộc 5 ngôn ngữ (Anh, Tây Ban Nha, Phần Lan, Hà Lan, Ba Lan). Mỗi từ dài 2--10 ký tự trên bảng chữ cái 47 ký tự (26 chữ Latin và 21 chữ có dấu như \texttt{ä}, \texttt{ñ}, \texttt{ö}). Mỗi ký tự được mã hoá one-hot 47 chiều và các từ có độ dài thay đổi, nên nhóm dùng mạng hồi quy kiểu Elman \cite{elman} với trạng thái ẩn $d=256$:
+Dữ liệu gồm 17.500 từ huấn luyện, 500 từ kiểm định và 500 từ kiểm tra thuộc 5 ngôn ngữ (Anh, Tây Ban Nha, Phần Lan, Hà Lan, Ba Lan). Mỗi từ dài 2--10 ký tự trên bảng chữ cái 47 ký tự (26 chữ Latin và 21 chữ có dấu như \texttt{ä}, \texttt{ñ}, \texttt{ö}). Mỗi ký tự được mã hoá one-hot 47 chiều và các từ có độ dài thay đổi, nên nhóm dùng mạng hồi quy kiểu Elman với trạng thái ẩn $d=256$:
 \begin{align}
 \mathbf{h}_1 &= \mathrm{ReLU}(W_x\mathbf{x}_1),\\
 \tilde{\mathbf{h}}_t &= \mathrm{ReLU}(W_x\mathbf{x}_t+W_h\mathbf{h}_{t-1}),\\
@@ -158,7 +157,7 @@ O[y,x]=\sum_{i=0}^{k-1}\sum_{j=0}^{k-1}W[i,j]\,X[y+i,\,x+j].
 Thay vì lặp qua từng điểm ảnh đầu ra, nhóm lặp qua $k^2$ phần tử của nhân và mỗi lần cộng dồn cả một lát cắt của ảnh; với nhân $3\times3$ chỉ cần 9 phép toán trên tensor, nhanh hơn nhiều so với hai vòng lặp trên $26\times26$ vị trí. Bản đồ đặc trưng $26\times26$ được duỗi thành 676 chiều rồi đưa qua mạng $676\!-\!100\!-\!10$, huấn luyện 20 epoch bằng Adam với cross-entropy.
 
 \subsection{Q6 -- Scaled dot-product attention}
-Với đầu vào $X\in\mathbb{R}^{T\times d}$, ba lớp tuyến tính sinh ra $Q$, $K$, $V$ và đầu ra là \cite{transformer}
+Với đầu vào $X\in\mathbb{R}^{T\times d}$, ba lớp tuyến tính sinh ra $Q$, $K$, $V$ và đầu ra là
 \begin{equation}
 \mathrm{Attention}(X)=\mathrm{softmax}\!\left(M\!\left(\frac{QK^{\top}}{\sqrt{d}}\right)\right)V,
 \label{eq:attn}
@@ -166,16 +165,16 @@ Với đầu vào $X\in\mathbb{R}^{T\times d}$, ba lớp tuyến tính sinh ra $
 trong đó $M$ là mặt nạ nhân quả: các vị trí phía sau được gán $-\infty$ trước softmax nên mỗi token chỉ nhìn được các token đứng trước nó.
 
 \subsection{Mở rộng 1 -- Nhận dạng 47 lớp ký tự bằng CNN}
-\textbf{Dữ liệu.} EMNIST Balanced \cite{emnist} gồm 112.800 ảnh huấn luyện và 18.800 ảnh kiểm tra cỡ $28\times28$, chia đều cho 47 lớp: 10 chữ số, 26 chữ hoa và 11 chữ thường (các chữ có dạng hoa và thường quá giống nhau như \texttt{c}/\texttt{C}, \texttt{o}/\texttt{O} được gộp làm một). Nhóm tự viết phần tải và đọc định dạng IDX bằng NumPy, xoay ảnh về đúng chiều và lưu đệm thành tệp \texttt{.npz}.
+\textbf{Dữ liệu.} EMNIST Balanced gồm 112.800 ảnh huấn luyện và 18.800 ảnh kiểm tra cỡ $28\times28$, chia đều cho 47 lớp: 10 chữ số, 26 chữ hoa và 11 chữ thường (các chữ có dạng hoa và thường quá giống nhau như \texttt{c}/\texttt{C}, \texttt{o}/\texttt{O} được gộp làm một). Nhóm tự viết phần tải và đọc định dạng IDX bằng NumPy, xoay ảnh về đúng chiều và lưu đệm thành tệp \texttt{.npz}.
 
-\textbf{Mô hình.} CharCNN gồm 5 khối Conv$3\times3$--BatchNorm \cite{batchnorm}--ReLU với số kênh $32, 32, 64, 64, 128$, xen kẽ ba lớp max-pooling đưa kích thước từ $28$ xuống $14$, $7$ rồi $3$; tiếp theo là Dropout \cite{dropout} 0,3, một lớp ẩn 256 nút và lớp ra 47 nút, tổng cộng 446 nghìn tham số. Để có mốc so sánh công bằng, nhóm huấn luyện thêm một MLP $784\!-\!512\!-\!256\!-\!47$ theo đúng kiểu Q3 (545 nghìn tham số) trên cùng dữ liệu và cùng quy trình.
+\textbf{Mô hình.} CharCNN gồm 5 khối Conv$3\times3$--BatchNorm--ReLU với số kênh $32, 32, 64, 64, 128$, xen kẽ ba lớp max-pooling đưa kích thước từ $28$ xuống $14$, $7$ rồi $3$; tiếp theo là Dropout 0,3, một lớp ẩn 256 nút và lớp ra 47 nút, tổng cộng 446 nghìn tham số. Để có mốc so sánh công bằng, nhóm huấn luyện thêm một MLP $784\!-\!512\!-\!256\!-\!47$ theo đúng kiểu Q3 (545 nghìn tham số) trên cùng dữ liệu và cùng quy trình.
 
-\textbf{Huấn luyện.} Cả hai mô hình chạy 30 epoch với AdamW \cite{adamw} (suy giảm trọng số $5\times10^{-4}$), lịch tốc độ học OneCycle \cite{onecycle} đỉnh $3\times10^{-3}$, batch 256 và làm trơn nhãn 0,1. Mỗi batch được tăng cường bằng một phép biến đổi affine ngẫu nhiên: xoay $\pm12^\circ$, co giãn $\pm15\%$, nghiêng và tịnh tiến nhẹ.
+\textbf{Huấn luyện.} Cả hai mô hình chạy 30 epoch với AdamW (suy giảm trọng số $5\times10^{-4}$), lịch tốc độ học OneCycle đỉnh $3\times10^{-3}$, batch 256 và làm trơn nhãn 0,1. Mỗi batch được tăng cường bằng một phép biến đổi affine ngẫu nhiên: xoay $\pm12^\circ$, co giãn $\pm15\%$, nghiêng và tịnh tiến nhẹ.
 
 \textbf{Tiền xử lý nét vẽ.} Để mô hình dùng được trên nét vẽ chuột, khung vẽ $280\times280$ được cắt theo hộp bao của nét, co về cạnh lớn nhất 24 điểm ảnh và căn giữa trong ảnh $28\times28$, đúng quy ước của EMNIST.
 
 \subsection{Mở rộng 2 -- Vision Transformer từ lớp attention của Q6}
-Q6 viết attention cho chuỗi token. Để dùng nó cho ảnh, nhóm làm theo ý tưởng của ViT \cite{vit}: cắt ảnh $28\times28$ thành lưới $14\times14$ ô, mỗi ô $2\times2$ điểm ảnh, tức 196 token 4 chiều. Mô hình TinyViT gồm các bước sau.
+Q6 viết attention cho chuỗi token. Để dùng nó cho ảnh, nhóm làm theo ý tưởng của ViT: cắt ảnh $28\times28$ thành lưới $14\times14$ ô, mỗi ô $2\times2$ điểm ảnh, tức 196 token 4 chiều. Mô hình TinyViT gồm các bước sau.
 \begin{enumerate}
 \item \textbf{Nhúng:} $\mathbf{h}_i=W_e\mathbf{p}_i+\mathbf{e}_i$, với $\mathbf{p}_i$ là 4 điểm ảnh của ô thứ $i$ và $\mathbf{e}_i$ là vectơ vị trí học được.
 \item \textbf{Một khối Transformer} dạng pre-norm có kết nối tắt:
@@ -341,25 +340,12 @@ Bảng~\ref{tab:emnist} so sánh ba mô hình trên cùng 18.800 ảnh kiểm tr
 \end{figure}
 
 \subsection{Thảo luận và hạn chế}
-Trên EMNIST, thứ tự CharCNN $>$ MLP $>$ CharViT phù hợp với nhận xét trong \cite{vit}: tích chập mang sẵn giả định về tính cục bộ và bất biến tịnh tiến, còn Transformer phải tự học các tính chất đó từ dữ liệu. CharViT chỉ có một lớp attention và ít tham số hơn CharCNN khoảng 10 lần, nên nhóm không coi đây là so sánh ngang hàng giữa hai họ kiến trúc; mục tiêu của phần này là kiểm chứng lớp attention của Q6 hoạt động đúng trong một mô hình hoàn chỉnh.
+Trên EMNIST, thứ tự CharCNN $>$ MLP $>$ CharViT phù hợp với nhận xét trong bài báo gốc của ViT: tích chập mang sẵn giả định về tính cục bộ và bất biến tịnh tiến, còn Transformer phải tự học các tính chất đó từ dữ liệu. CharViT chỉ có một lớp attention và ít tham số hơn CharCNN khoảng 10 lần, nên nhóm không coi đây là so sánh ngang hàng giữa hai họ kiến trúc; mục tiêu của phần này là kiểm chứng lớp attention của Q6 hoạt động đúng trong một mô hình hoàn chỉnh.
 
-Phần mở rộng còn các hạn chế sau. Mỗi lần mô hình chỉ nhận một ký tự, chưa tách được chữ trong một dòng. Các bộ nét vẽ tay (19 chữ số, 11 ký tự) được dựng bằng chương trình và có kích thước nhỏ, nên con số trên đó chỉ mang tính tham khảo. Các mô hình mở rộng được chọn theo độ chính xác trên tập kiểm tra mà không tách riêng tập kiểm định, nên các con số này có thể hơi lạc quan. Cuối cùng, nhóm chưa làm câu 7 (character-GPT) vì đây là phần tuỳ chọn không tính điểm.
+Phần mở rộng còn các hạn chế sau. Mỗi lần mô hình chỉ nhận một ký tự, chưa tách được chữ trong một dòng. Các bộ nét vẽ tay (19 chữ số, 11 ký tự) được dựng bằng chương trình và có kích thước nhỏ, nên con số trên đó chỉ mang tính tham khảo. Các mô hình mở rộng được chọn theo độ chính xác trên tập kiểm tra mà không tách riêng tập kiểm định, nên các con số này có thể hơi lạc quan.
 
 \section{Kết luận}
 Nhóm đã hoàn thành sáu bài toán của Project 5 với 25/25 điểm của bộ chấm tự động. Ở Q4, nhóm phát hiện hai chi tiết trong mã khung: từ được đệm khi huấn luyện nhưng không đệm khi chấm, và hàm kiểm định thực chất đo trên tập kiểm tra. Dùng mask cho bước đệm và chọn mô hình theo tập kiểm định nâng độ chính xác từ 85,00\% lên 90,80\%. Hai phần mở rộng trả lời hai câu hỏi đặt ra ở phần giới thiệu. Cách tiếp cận của Q3 và Q5 mở rộng được sang 47 lớp ký tự: mạng CNN đạt 90,14\%, và phần lỗi còn lại tập trung ở các cặp ký tự vốn mơ hồ. Lớp attention của Q6, khi đặt vào một ViT một lớp, đủ để đạt 96,72\% trên MNIST; thí nghiệm tháo thành phần cho thấy độ chính xác đó phụ thuộc trực tiếp vào các trọng số attention đã học và vào vectơ vị trí. Hướng phát triển tiếp theo là tăng số lớp attention cho CharViT, tách tập kiểm định riêng, và thu thập nét vẽ tay thật để đánh giá.
 
-\begin{thebibliography}{00}
-\bibitem{cs188} UC Berkeley, ``CS 188 Fall 2025, Project 5: Machine learning,'' 2025. [Online]. Available: \url{https://inst.eecs.berkeley.edu/~cs188/archive/fa25/projects/proj5/}
-\bibitem{pytorch} A. Paszke \textit{et al.}, ``PyTorch: An imperative style, high-performance deep learning library,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2019, pp. 8024--8035.
-\bibitem{mnist} Y. LeCun, L. Bottou, Y. Bengio, and P. Haffner, ``Gradient-based learning applied to document recognition,'' \textit{Proc. IEEE}, vol. 86, no. 11, pp. 2278--2324, Nov. 1998.
-\bibitem{emnist} G. Cohen, S. Afshar, J. Tapson, and A. van Schaik, ``EMNIST: Extending MNIST to handwritten letters,'' in \textit{Proc. Int. Joint Conf. Neural Netw. (IJCNN)}, 2017, pp. 2921--2926.
-\bibitem{vit} A. Dosovitskiy \textit{et al.}, ``An image is worth 16x16 words: Transformers for image recognition at scale,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2021.
-\bibitem{elman} J. L. Elman, ``Finding structure in time,'' \textit{Cogn. Sci.}, vol. 14, no. 2, pp. 179--211, 1990.
-\bibitem{transformer} A. Vaswani \textit{et al.}, ``Attention is all you need,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2017, pp. 5998--6008.
-\bibitem{batchnorm} S. Ioffe and C. Szegedy, ``Batch normalization: Accelerating deep network training by reducing internal covariate shift,'' in \textit{Proc. Int. Conf. Mach. Learn. (ICML)}, 2015, pp. 448--456.
-\bibitem{dropout} N. Srivastava, G. Hinton, A. Krizhevsky, I. Sutskever, and R. Salakhutdinov, ``Dropout: A simple way to prevent neural networks from overfitting,'' \textit{J. Mach. Learn. Res.}, vol. 15, no. 56, pp. 1929--1958, 2014.
-\bibitem{adamw} I. Loshchilov and F. Hutter, ``Decoupled weight decay regularization,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2019.
-\bibitem{onecycle} L. N. Smith and N. Topin, ``Super-convergence: Very fast training of neural networks using large learning rates,'' in \textit{Proc. SPIE 11006, Artif. Intell. Mach. Learn. Multi-Domain Oper. Appl.}, 2019, Art. no. 1100612.
-\end{thebibliography}
 
 \end{document}

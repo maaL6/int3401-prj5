@@ -4,7 +4,7 @@ Lời giải của nhóm cho [CS188 Project 5: Machine Learning](https://inst.ee
 (Q1–Q6, 25/25 điểm autograder), kèm hai phần mở rộng: nhận dạng 47 lớp ký tự EMNIST bằng CNN
 và một Vision Transformer nhỏ dựng từ lớp `Attention` của Q6.
 
-Báo cáo: [`report/IEEE-conference-template-062824.pdf`](report/IEEE-conference-template-062824.pdf)
+Báo cáo: [`report/INT3401_11_Nhom6.pdf`](report/INT3401_11_Nhom6.pdf)
 
 ## Cấu trúc
 
@@ -83,4 +83,4 @@ Dữ liệu EMNIST (`enhancement/emnist/data/emnist_balanced.npz`) nếu chưa c
 
 ## Biên dịch báo cáo
 
-    cd report && latexmk -pdf IEEE-conference-template-062824.tex
+    cd report && latexmk -pdf INT3401_11_Nhom6.tex
